@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PharmaS3" />
+  <meta name="theme-color" content="#09090b" />
+  <title>PharmaS3 — Révision Pharmacologie IFSI UE 2.11</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Segoe UI', 'sans-serif'],
+          },
+          animation: {
+            'card-in': 'cardIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'fade-in': 'fadeIn 0.16s ease-out forwards',
+          },
+          keyframes: {
+            cardIn: {
+              '0%': { opacity: '0', transform: 'translateY(8px) scale(0.985)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    .pb-safe { padding-bottom: max(env(safe-area-inset-bottom, 0.5rem), 0.5rem); }
+    summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col bg-zinc-950 text-zinc-100 selection:bg-indigo-500/30">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 pt-safe">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="icon.svg" alt="PharmaS3" class="w-8 h-8 rounded-xl shadow-lg shadow-indigo-500/20" />
+        <div>
+          <span class="font-bold tracking-tight text-base text-zinc-100 block leading-none">PharmaS3</span>
+          <span class="text-[11px] text-zinc-400 leading-none">IFSI UE 2.11</span>
+        </div>
+      </div>
+
+      <!-- Navigation iPad / Desktop -->
+      <nav class="hidden md:flex items-center gap-1 bg-zinc-900/90 p-1 rounded-xl border border-zinc-800">
+        <button data-tab="flashcards" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Flashcards</button>
+        <button data-tab="qcm" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">QCM Exam</button>
+        <button data-tab="fiches" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Fiches IDE</button>
+        <button data-tab="doses" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Doses</button>
+      </nav>
+
+      <!-- Compteur session -->
+      <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5">
+        <span class="text-xs text-zinc-400">Révisés :</span>
+        <span id="session-count" class="text-sm font-bold text-indigo-400 tabular-nums">0</span>
+        <button id="reset-session-btn" title="Réinitialiser le compteur de session" class="p-1 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filtre Chapitres (scroll horizontal fluide iPhone/iPad) -->
+    <div id="chapter-bar-wrap" class="border-t border-zinc-800/60 bg-zinc-950/70">
+      <div id="chapter-bar" class="max-w-4xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+    </div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 pt-4 pb-28 md:pb-10">
+
+    <!-- ONGLET 1 : FLASHCARDS -->
+    <section id="tab-flashcards" class="tab-panel space-y-4">
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">Nouveaux</p>
+            <p id="stat-new" class="text-lg font-bold text-sky-400 tabular-nums">0</p>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400/80"></span>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">En cours</p>
+            <p id="stat-learning" class="text-lg font-bold text-amber-400 tabular-nums">0</p>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+        </div>
+        <div class="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">Appris</p>
+            <p id="stat-learned" class="text-lg font-bold text-emerald-400 tabular-nums">0</p>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <select id="fc-tag-filter" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-zinc-200 focus:outline-none focus:border-indigo-500">
+          <option value="all">Tous les thèmes de cartes</option>
+          <option value="Mécanisme">⚙️ Mécanismes d'action</option>
+          <option value="DCI ↔ Classe">💊 DCI ↔ Classe thérapeutique</option>
+          <option value="Surveillance IDE">🩺 Surveillance IDE</option>
+          <option value="Effets indésirables">⚠️ Effets indésirables</option>
+          <option value="Antidote / Urgence">🚨 Antidotes & Urgences</option>
+          <option value="Éducation">💬 Éducation patient</option>
+        </select>
+        <button id="reset-all-progress" class="text-xs text-zinc-500 hover:text-rose-400 transition-colors">Réinitialiser</button>
+      </div>
+
+      <div id="fc-card-container"></div>
+    </section>
+
+    <!-- ONGLET 2 : QCM EXAM -->
+    <section id="tab-qcm" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl px-4 py-3">
+        <span id="qcm-progress-text" class="text-xs sm:text-sm font-medium text-zinc-300">Question 1</span>
+        <label class="flex items-center gap-2 text-xs sm:text-sm text-zinc-300 cursor-pointer select-none">
+          <input id="qcm-strict-toggle" type="checkbox" class="rounded bg-zinc-800 border-zinc-700 text-indigo-500 focus:ring-0" />
+          <span>Masquer le nb de réponses (mode strict)</span>
+        </label>
+      </div>
+      <div id="qcm-container"></div>
+    </section>
+
+    <!-- ONGLET 3 : FICHES RÉFLEXES IDE -->
+    <section id="tab-fiches" class="tab-panel hidden space-y-4">
+      <div class="relative">
+        <input id="fiche-search" type="search" placeholder="Rechercher une DCI, marque, classe ou surveillance (ex. Eliquis, Haldol, INR, KCl)..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-indigo-500 focus:outline-none rounded-2xl pl-10 pr-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500" />
+        <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+      <div id="fiches-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ONGLET 4 : CALCULS DE DOSES -->
+    <section id="tab-doses" class="tab-panel hidden space-y-4">
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl px-4 py-3 text-xs sm:text-sm text-zinc-300">
+        Entraînement infini aux calculs de doses S3 (PSE héparine/insuline/nicardipine, débits gouttes/min, dilutions ATB & KCl).
+      </div>
+      <div id="doses-container"></div>
+    </section>
+
+  </main>
+
+  <!-- BARRE DE NAVIGATION BASSE (iPhone / Mobile) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 pb-safe">
+    <div class="flex items-center justify-around px-2">
+      <button data-tab="flashcards" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>Flashcards</span>
+      </button>
+      <button data-tab="qcm" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>QCM Exam</span>
+      </button>
+      <button data-tab="fiches" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>Fiches IDE</span>
+      </button>
+      <button data-tab="doses" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        <span>Doses</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- DONNÉES PHARMACOLOGIE S3 -->
+  <script src="js/data/asthme.js"></script>
+  <script src="js/data/hemostase.js"></script>
+  <script src="js/data/hta.js"></script>
+  <script src="js/data/antibiotiques.js"></script>
+  <script src="js/data/psychotropes.js"></script>
+  <script src="js/data/antidiabetiques.js"></script>
+  <script src="js/data/transversal.js"></script>
+  <script src="js/doses.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

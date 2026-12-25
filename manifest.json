@@ -1,0 +1,19 @@
+{
+  "name": "PharmaS3 — IFSI UE 2.11",
+  "short_name": "PharmaS3",
+  "description": "Application de révision de pharmacologie IFSI UE 2.11 S3 : mécanismes d'action, DCI, classes thérapeutiques, QCM, fiches réflexes IDE et calculs de doses.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

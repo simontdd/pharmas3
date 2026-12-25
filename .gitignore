@@ -1,0 +1,4 @@
+# Données Moodle locales (cours privés + config/token moodle-dl)
+moodle_hugo/
+.DS_Store
+*.log
