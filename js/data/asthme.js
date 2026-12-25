@@ -147,6 +147,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Mécanisme", body: "Bloquent les récepteurs muscariniques M1-M3 → inhibent la bronchoconstriction parasympathique et réduisent la sécrétion de mucus." }
     ]
+  },
+  {
+    id: "ast_fc_06",
+    chapter: "asthme",
+    tag: "Mécanisme",
+    front: "Pourquoi associe-t-on toujours un corticoïde inhalé (CSI) à un LABA dans le traitement de fond de l'asthme ?",
+    frontSub: "Synergie pharmacodynamique CSI + LABA",
+    answer: "L'inflammation chronique désensibilise les récepteurs β2 : les CSI calment l'inflammation (via lipocortine/PLA2) et restaurent la sensibilité des récepteurs β2 aux bronchodilatateurs.",
+    dci: "Symbicort® (budésonide + formotérol), Seretide® (fluticasone + salmétérol), Innovair® (béclométasone + formotérol)",
+    classe: "Associations fixes CSI + LABA",
+    details: [
+      { title: "Différence Formotérol vs Salmétérol", body: "Formotérol (Symbicort®, Innovair®) agit vite (délai court) → utilisable en fond + crise selon prescription. Salmétérol (Seretide®) a un délai long → fond uniquement." }
+    ]
+  },
+  {
+    id: "ast_fc_07",
+    chapter: "asthme",
+    tag: "Surveillance IDE",
+    front: "Théophylline (Dilatrane LP®, Théostat LP®) : quel est son mécanisme, sa marge thérapeutique et ses signes de surdosage ?",
+    frontSub: "Bronchodilatateur de 2e intention (Xanthine)",
+    answer: "Inhibiteur des phosphodiestérases à MARGE THÉRAPEUTIQUE ÉTROITE (dosage théophyllinémie, CYP450). Surdosage : tachycardie, arythmie, excitation, insomnie, céphalées, nausées/vomissements.",
+    dci: "Théophylline LP (Dilatrane®, Théostat®), Aminophylline® IV",
+    classe: "Xanthines",
+    details: [
+      { title: "Contre-indications", body: "Enfant < 30 mois et porphyrie. Nombreuses interactions avec les inducteurs et inhibiteurs du CYP450." }
+    ]
+  },
+  {
+    id: "ast_fc_08",
+    chapter: "asthme",
+    tag: "Éducation",
+    front: "Aérosol-doseur (spray) vs Inhalateur de poudre sèche (Turbuhaler®, Diskus®) : quelles différences techniques expliquer au patient ?",
+    frontSub: "Éducation thérapeutique IDE",
+    answer: "Spray : nécessite une coordination main-poumon (sinon chambre d'inhalation ou Autohaler®). Poudre sèche : pas de coordination, mais nécessite un bon débit inspiratoire et craint l'humidité (ne jamais souffler dedans ni laver).",
+    dci: "Ventoline® (spray) vs Pulmicort Turbuhaler®, Symbicort®, Spiriva® (poudre)",
+    classe: "Dispositifs d'inhalation",
+    details: [
+      { title: "Les 3 étapes communes", body: "1) Expirer à fond loin de l'inhalateur · 2) Inspirer profondément par la bouche · 3) Bloquer la respiration 5 à 10 secondes (+ rincer la bouche si CSI)." }
+    ]
+  },
+  {
+    id: "ast_fc_09",
+    chapter: "asthme",
+    tag: "DCI ↔ Classe",
+    front: "À quelle classe appartiennent Indacatérol (Onbrez®), Tiotropium (Spiriva®) et Montélukast (Singulair®) ?",
+    frontSub: "DCI ↔ Classe respiratoire",
+    answer: "Indacatérol = ultra-LABA (> 24h, BPCO) ; Tiotropium = LAMA anticholinergique (> 24h, BPCO) ; Montélukast = antagoniste des récepteurs des leucotriènes (complément asthme).",
+    dci: "Indacatérol (Onbrez®), Olodatérol (Striverdi®), Tiotropium (Spiriva®), Montélukast (Singulair®)",
+    classe: "Ultra-LABA · LAMA · Anti-leucotriènes",
+    details: [
+      { title: "Associations BPCO", body: "Ultibro® (indacatérol + glycopyrronium), Anoro Ellipta® (vilantérol + uméclidinium), Spiolto® (olodatérol + tiotropium)." }
+    ]
   }
 );
 
@@ -182,5 +234,35 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Dans l'asthme, l'inflammation (éosinophiles/LT CD4+) répond très bien aux CSI. Dans la BPCO, l'hypertonus parasympathique et l'obstruction répondent avant tout à la double bronchodilatation LABA (β2) + LAMA (anticholinergique M1-M3).",
     keyTakeaway: "Asthme = réversible, fond CSI · BPCO = non totalement réversible, fond LABA+LAMA (jamais CSI seul), Prevenar 20 + Grippe + Covid."
+  },
+  {
+    id: "ast_qcm_03",
+    chapter: "asthme",
+    source: "TD Stabilisation",
+    context: "Un patient asthmatique sous Pulmicort Turbuhaler® (budésonide) et Ventoline® (salbutamol) revient à 3 mois : il fait désormais 3 à 4 crises nocturnes par semaine et redemande des flacons de Ventoline®.",
+    question: "Quelles hypothèses et conduites infirmières sont adaptées ?",
+    options: [
+      { letter: "A", text: "Un recours fréquent au salbutamol traduit un asthme non contrôlé nécessitant une réévaluation médicale", correct: true, explain: "Vrai : le traitement de secours ne doit pas être utilisé fréquemment." },
+      { letter: "B", text: "Il faut vérifier l'observance quotidienne du traitement de fond (budésonide) et la technique d'inhalation", correct: true, explain: "Vrai : première cause d'échec thérapeutique dans l'asthme." },
+      { letter: "C", text: "Il faut rechercher une nouvelle exposition à un facteur déclenchant (allergène, tabac, AINS, infection)", correct: true, explain: "Vrai : fait partie de l'évaluation globale avant escalade thérapeutique." },
+      { letter: "D", text: "On peut lui conseiller d'arrêter le budésonide les jours où il respire bien pour éviter l'accoutumance", correct: false, explain: "Faux : un CSI se prend TOUS LES JOURS même sans symptômes (délai ≥ 10 j, effet max 6 sem)." }
+    ],
+    mechanism: "Le budésonide agit par régulation génique lente (lipocortine → inhibition de la PLA2) : son arrêt entraîne le retour progressif de l'inflammation bronchique et de l'hyperréactivité.",
+    keyTakeaway: "Recours fréquent Ventoline® = asthme non contrôlé → vérifier observance, technique d'inhalation et facteurs déclenchants."
+  },
+  {
+    id: "ast_qcm_04",
+    chapter: "asthme",
+    source: "Cours S3",
+    context: "Un patient BPCO sévère est traité par Spiriva® (tiotropium) et reçoit ponctuellement de la théophylline LP (Dilatrane LP®).",
+    question: "Quelles propositions sont exactes ?",
+    options: [
+      { letter: "A", text: "Le tiotropium est un anticholinergique longue durée d'action (LAMA) bloquant les récepteurs muscariniques M1-M3", correct: true, explain: "Vrai : réduit le tonus parasympathique bronchoconstricteur et le mucus." },
+      { letter: "B", text: "Le tiotropium peut provoquer sécheresse buccale, constipation, rétention urinaire et troubles visuels (glaucome)", correct: true, explain: "Vrai : effets indésirables atropiniques classiques." },
+      { letter: "C", text: "La théophylline a un index thérapeutique large et ne nécessite aucun dosage sanguin", correct: false, explain: "Faux : marge thérapeutique ÉTROITE + métabolisme CYP450 → dosage de la théophyllinémie et vigilance interactions." },
+      { letter: "D", text: "Les signes de surdosage en théophylline associent tachycardie, arythmie, agitation, céphalées et vomissements", correct: true, explain: "Vrai : signes cardiaques, neurologiques et digestifs d'alerte." }
+    ],
+    mechanism: "Le tiotropium bloque l'acétylcholine sur les récepteurs muscariniques bronchiques ; la théophylline inhibe les phosphodiestérases (relaxation musculaire + anti-inflammatoire) avec une marge très étroite.",
+    keyTakeaway: "LAMA (Spiriva®) = effets atropiniques · Théophylline = marge étroite, CYP450, théophyllinémie."
   }
 );

@@ -1,26 +1,26 @@
-// PharmaS3 — Moteur d'application PWA (Flashcards, QCM, Fiches IDE, Calculs de doses)
+// PharmaS3 — Moteur d'application PWA (Mode Clair/Sombre + Liquid Glass)
 (function () {
   "use strict";
 
   const STORAGE_FC = "pharmas3_fc_v1";
   const STORAGE_QCM = "pharmas3_qcm_v1";
   const STORAGE_SESSION = "pharmas3_session_v1";
+  const STORAGE_THEME = "pharmas3_theme_v1";
   const THRESHOLD = 3;
 
   const CHAPTERS = [
-    { id: "all", label: "Tous", short: "Tous", color: "indigo" },
-    { id: "asthme", label: "Asthme & BPCO", short: "Asthme", color: "sky" },
-    { id: "hemostase", label: "Hémostase", short: "Hémostase", color: "rose" },
-    { id: "hta", label: "HTA", short: "HTA", color: "amber" },
-    { id: "antibiotiques", label: "Antibiotiques", short: "ATB", color: "emerald" },
-    { id: "psychotropes", label: "Psychotropes", short: "Psycho", color: "violet" },
-    { id: "antidiabetiques", label: "Antidiabétiques", short: "Diabète", color: "teal" },
-    { id: "transversal", label: "Never Events & S1", short: "S1 / Sécu", color: "orange" }
+    { id: "all", label: "Tous", short: "Tous" },
+    { id: "asthme", label: "Asthme & BPCO", short: "Asthme" },
+    { id: "hemostase", label: "Hémostase", short: "Hémostase" },
+    { id: "hta", label: "HTA", short: "HTA" },
+    { id: "antibiotiques", label: "Antibiotiques", short: "ATB" },
+    { id: "psychotropes", label: "Psychotropes", short: "Psycho" },
+    { id: "antidiabetiques", label: "Antidiabétiques", short: "Diabète" },
+    { id: "transversal", label: "Never Events & S1", short: "S1 / Sécu" }
   ];
 
   const DATA = window.PHARMA_DATA || { flashcards: [], qcms: [], fiches: [] };
 
-  // --- État persistant ---
   function loadJSON(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -46,20 +46,17 @@
   let cardRevealed = false;
   let recentIds = [];
 
-  // QCM state
-  let qcmStrictMode = false; // false = affiche le nb de bonnes réponses ; true = mode strict sans indice
+  let qcmStrictMode = false;
   let qcmIndex = 0;
   let qcmSelected = new Set();
   let qcmSubmitted = false;
 
-  // Fiches state
   let ficheQuery = "";
-
-  // Doses state
+  let fichesExpandAll = false;
   let currentDose = null;
+  let doseAnswered = false;
   let doseStats = { ok: 0, total: 0 };
 
-  // --- Utilitaires ---
   function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -77,9 +74,7 @@
   }
 
   function getCardState(id) {
-    const s = fcProgress[id];
-    if (!s) return { status: "new", streak: 0 };
-    return s;
+    return fcProgress[id] || { status: "new", streak: 0 };
   }
 
   function bumpSession() {
@@ -89,16 +84,32 @@
     if (el) el.textContent = String(sessionCount);
   }
 
-  // --- Rendu des filtres de chapitres ---
+  // --- Thème Clair / Sombre ---
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    try {
+      localStorage.setItem(STORAGE_THEME, theme);
+    } catch {}
+    const meta = document.getElementById("meta-theme-color");
+    if (meta) meta.setAttribute("content", isDark ? "#07090f" : "#eef2f8");
+  }
+
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.contains("dark");
+    applyTheme(isDark ? "light" : "dark");
+  }
+
+  // --- Filtres de chapitres ---
   function renderChapterBar() {
     const bar = document.getElementById("chapter-bar");
     if (!bar) return;
     bar.innerHTML = CHAPTERS.map((ch) => {
       const active = ch.id === activeChapter;
-      return `<button data-chapter="${ch.id}" class="chapter-pill shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all border ${
+      return `<button data-chapter="${ch.id}" class="chapter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all ${
         active
-          ? "bg-indigo-500 text-white border-indigo-400 shadow-lg shadow-indigo-500/20"
-          : "bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:bg-zinc-800"
+          ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-md shadow-indigo-500/25"
+          : "glass-inset text-slate-700 dark:text-slate-200 hover:scale-[1.02]"
       }">${esc(ch.label)}</button>`;
     }).join("");
 
@@ -124,19 +135,21 @@
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       const isCurrent = btn.dataset.tab === tab;
       if (btn.classList.contains("nav-btn")) {
-        btn.className = `nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-          isCurrent ? "bg-indigo-500 text-white shadow" : "text-zinc-400 hover:text-zinc-100"
+        btn.className = `nav-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all ${
+          isCurrent
+            ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm"
+            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
         }`;
       } else {
-        btn.className = `mobile-nav-btn flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[11px] font-medium transition-colors ${
-          isCurrent ? "text-indigo-400" : "text-zinc-500"
+        btn.className = `mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all ${
+          isCurrent
+            ? "bg-indigo-600/15 dark:bg-indigo-400/20 text-indigo-600 dark:text-indigo-300"
+            : "text-slate-500 dark:text-slate-400"
         }`;
       }
     });
     const chapterWrap = document.getElementById("chapter-bar-wrap");
-    if (chapterWrap) {
-      chapterWrap.classList.toggle("hidden", tab === "doses");
-    }
+    if (chapterWrap) chapterWrap.classList.toggle("hidden", tab === "doses");
     renderActiveTab();
   }
 
@@ -148,7 +161,7 @@
   }
 
   // =========================================================================
-  // ONGLET 1 : FLASHCARDS (Flux continu)
+  // ONGLET 1 : FLASHCARDS
   // =========================================================================
   function getFilteredFlashcards() {
     return DATA.flashcards.filter((c) => {
@@ -165,10 +178,7 @@
     const usable = candidates.length ? candidates : pool;
 
     const buckets = { new: [], learning: [], learned: [] };
-    usable.forEach((c) => {
-      const st = getCardState(c.id).status;
-      buckets[st].push(c);
-    });
+    usable.forEach((c) => buckets[getCardState(c.id).status].push(c));
 
     const weights = [
       { key: "new", w: buckets.new.length ? 0.35 : 0 },
@@ -216,7 +226,7 @@
 
     const container = document.getElementById("fc-card-container");
     if (!currentCard) {
-      container.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center text-zinc-400">Aucune flashcard pour ce filtre.</div>`;
+      container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400">Aucune flashcard pour ce filtre.</div>`;
       return;
     }
 
@@ -224,68 +234,68 @@
     const ch = getChapterMeta(currentCard.chapter);
     const statusBadge =
       st.status === "learned"
-        ? `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Appris · ${st.streak}/${THRESHOLD}</span>`
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Appris · ${st.streak}/${THRESHOLD}</span>`
         : st.status === "learning"
-        ? `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">En cours · ${st.streak}/${THRESHOLD}</span>`
-        : `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Nouveau</span>`;
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">En cours · ${st.streak}/${THRESHOLD}</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">Nouveau</span>`;
 
     const detailsHtml = (currentCard.details || [])
       .map(
         (d) => `
-      <details class="group bg-zinc-950/70 border border-zinc-800 rounded-2xl overflow-hidden">
-        <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-medium text-zinc-200 hover:text-white">
+      <details class="group glass-inset rounded-2xl overflow-hidden">
+        <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-slate-800 dark:text-slate-100">
           <span>${esc(d.title)}</span>
-          <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </summary>
-        <div class="px-4 pb-3.5 pt-1 text-sm text-zinc-300 leading-relaxed border-t border-zinc-800/60">${formatMultiline(d.body)}</div>
+        <div class="px-4 pb-3.5 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-900/5 dark:border-white/5">${formatMultiline(d.body)}</div>
       </details>`
       )
       .join("");
 
     container.innerHTML = `
-      <div class="bg-zinc-900/95 border border-zinc-800 rounded-3xl p-5 sm:p-7 shadow-xl animate-card-in space-y-5">
+      <div class="glass-card rounded-3xl p-5 sm:p-7 animate-card-in space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${esc(ch.short)}</span>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-zinc-300">${esc(currentCard.tag)}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(currentCard.tag)}</span>
           </div>
           ${statusBadge}
         </div>
 
         <div class="space-y-2 py-2">
-          <h2 class="text-lg sm:text-xl font-bold text-zinc-50 leading-snug">${esc(currentCard.front)}</h2>
-          ${currentCard.frontSub ? `<p class="text-sm text-zinc-400">${esc(currentCard.frontSub)}</p>` : ""}
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">${esc(currentCard.front)}</h2>
+          ${currentCard.frontSub ? `<p class="text-sm text-slate-500 dark:text-slate-400">${esc(currentCard.frontSub)}</p>` : ""}
         </div>
 
         ${
           !cardRevealed
-            ? `<button id="fc-reveal-btn" class="w-full py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition-all">
+            ? `<button id="fc-reveal-btn" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition-all">
                  Voir la réponse & le mécanisme
                </button>`
-            : `<div class="space-y-4 pt-3 border-t border-zinc-800 animate-fade-in">
+            : `<div class="space-y-4 pt-4 border-t border-slate-900/10 dark:border-white/10 animate-fade-in">
                  <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4">
-                   <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold mb-1">Réponse essentielle</p>
-                   <p class="text-sm sm:text-base text-zinc-100 leading-relaxed font-medium">${formatMultiline(currentCard.answer)}</p>
+                   <p class="text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-bold mb-1">Réponse essentielle</p>
+                   <p class="text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-relaxed font-medium">${formatMultiline(currentCard.answer)}</p>
                  </div>
 
                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                   <div class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-3.5">
-                     <p class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Principes actifs (DCI)</p>
-                     <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed">${esc(currentCard.dci)}</p>
+                   <div class="glass-inset rounded-2xl p-3.5">
+                     <p class="text-[11px] uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold mb-1">Principes actifs (DCI)</p>
+                     <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${esc(currentCard.dci)}</p>
                    </div>
-                   <div class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-3.5">
-                     <p class="text-[11px] uppercase tracking-wider text-violet-400 font-semibold mb-1">Classe thérapeutique</p>
-                     <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed">${esc(currentCard.classe)}</p>
+                   <div class="glass-inset rounded-2xl p-3.5">
+                     <p class="text-[11px] uppercase tracking-wider text-violet-600 dark:text-violet-400 font-bold mb-1">Classe thérapeutique</p>
+                     <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${esc(currentCard.classe)}</p>
                    </div>
                  </div>
 
                  ${detailsHtml ? `<div class="space-y-2">${detailsHtml}</div>` : ""}
 
                  <div class="grid grid-cols-2 gap-3 pt-2">
-                   <button id="fc-wrong-btn" class="py-3.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-[0.98] border border-rose-500/35 text-rose-300 font-semibold text-sm sm:text-base transition-all">
+                   <button id="fc-wrong-btn" class="py-3.5 px-4 rounded-2xl bg-rose-500/12 hover:bg-rose-500/20 active:scale-[0.98] border border-rose-500/30 text-rose-600 dark:text-rose-300 font-semibold text-sm sm:text-base transition-all">
                      À revoir
                    </button>
-                   <button id="fc-right-btn" class="py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all">
+                   <button id="fc-right-btn" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 active:scale-[0.98] text-white dark:text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all">
                      Je maîtrise
                    </button>
                  </div>
@@ -315,13 +325,8 @@
       next.streak = prev.streak + 1;
       next.status = next.streak >= THRESHOLD ? "learned" : "learning";
     } else {
-      if (prev.status === "learned") {
-        next.status = "learning";
-        next.streak = 1;
-      } else {
-        next.status = "learning";
-        next.streak = Math.max(0, prev.streak - 1);
-      }
+      next.status = "learning";
+      next.streak = prev.status === "learned" ? 1 : Math.max(0, prev.streak - 1);
     }
     fcProgress[currentCard.id] = next;
     saveJSON(STORAGE_FC, fcProgress);
@@ -332,7 +337,7 @@
   }
 
   // =========================================================================
-  // ONGLET 2 : QCM CONDITIONS EXAM (Tout ou rien + Corrigé détaillé)
+  // ONGLET 2 : QCM CONDITIONS EXAM
   // =========================================================================
   function getFilteredQcms() {
     return DATA.qcms.filter((q) => activeChapter === "all" || q.chapter === activeChapter);
@@ -344,7 +349,7 @@
     const counterEl = document.getElementById("qcm-progress-text");
 
     if (!list.length) {
-      container.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center text-zinc-400">Aucun QCM dans ce chapitre.</div>`;
+      container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400">Aucun QCM dans ce chapitre.</div>`;
       if (counterEl) counterEl.textContent = "0 / 0";
       return;
     }
@@ -367,37 +372,39 @@
     const optionsHtml = q.options
       .map((opt) => {
         const checked = qcmSelected.has(opt.letter);
-        let style = "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700 text-zinc-200";
-        let badge = `<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-          checked ? "bg-indigo-500 text-white" : "bg-zinc-800 text-zinc-300"
+        let style = "glass-inset text-slate-800 dark:text-slate-100 hover:scale-[1.005]";
+        let badge = `<span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
+          checked
+            ? "bg-indigo-600 dark:bg-indigo-500 text-white"
+            : "bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-200"
         }">${opt.letter}</span>`;
 
         if (checked && !qcmSubmitted) {
-          style = "bg-indigo-500/15 border-indigo-400/70 text-white";
+          style = "bg-indigo-500/15 border border-indigo-500/60 text-slate-900 dark:text-white";
         } else if (qcmSubmitted) {
           if (opt.correct && checked) {
-            style = "bg-emerald-500/15 border-emerald-500/60 text-emerald-100";
-            badge = `<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 bg-emerald-500 text-zinc-950">✓</span>`;
+            style = "bg-emerald-500/15 border border-emerald-500/50 text-emerald-950 dark:text-emerald-100";
+            badge = `<span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 bg-emerald-500 text-white">✓</span>`;
           } else if (opt.correct && !checked) {
-            style = "bg-amber-500/15 border-amber-500/60 text-amber-100";
-            badge = `<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 bg-amber-400 text-zinc-950">!</span>`;
+            style = "bg-amber-500/15 border border-amber-500/50 text-amber-950 dark:text-amber-100";
+            badge = `<span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 bg-amber-400 text-slate-950">!</span>`;
           } else if (!opt.correct && checked) {
-            style = "bg-rose-500/15 border-rose-500/60 text-rose-100";
-            badge = `<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 bg-rose-500 text-white">✕</span>`;
+            style = "bg-rose-500/15 border border-rose-500/50 text-rose-950 dark:text-rose-100";
+            badge = `<span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 bg-rose-500 text-white">✕</span>`;
           } else {
-            style = "bg-zinc-950/40 border-zinc-800/60 text-zinc-400";
+            style = "glass-inset opacity-65 text-slate-600 dark:text-slate-400";
           }
         }
 
         return `
-          <button data-letter="${opt.letter}" ${qcmSubmitted ? "disabled" : ""} class="qcm-opt w-full text-left p-3.5 sm:p-4 rounded-2xl border transition-all flex items-start gap-3 ${style}">
+          <button data-letter="${opt.letter}" ${qcmSubmitted ? "disabled" : ""} class="qcm-opt w-full text-left p-3.5 sm:p-4 rounded-2xl transition-all flex items-start gap-3 ${style}">
             ${badge}
             <div class="flex-1 space-y-1.5">
-              <p class="text-sm sm:text-base leading-snug">${esc(opt.text)}</p>
+              <p class="text-sm sm:text-base leading-snug font-medium">${esc(opt.text)}</p>
               ${
                 qcmSubmitted
                   ? `<p class="text-xs sm:text-sm leading-relaxed ${
-                      opt.correct ? "text-emerald-300/90" : "text-zinc-400"
+                      opt.correct ? "text-emerald-700 dark:text-emerald-300" : "text-slate-600 dark:text-slate-400"
                     }">${esc(opt.explain)}</p>`
                   : ""
               }
@@ -408,32 +415,32 @@
       .join("");
 
     container.innerHTML = `
-      <div class="bg-zinc-900/95 border border-zinc-800 rounded-3xl p-5 sm:p-7 shadow-xl space-y-5 animate-card-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-5 animate-card-in">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${esc(ch.short)}</span>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-zinc-300">${esc(q.source)}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(q.source)}</span>
           </div>
           ${
             !qcmStrictMode
-              ? `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">${correctLetters.length} bonne${correctLetters.length > 1 ? "s" : ""} réponse${correctLetters.length > 1 ? "s" : ""}</span>`
-              : `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Mode strict (QuizzBox)</span>`
+              ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25">${correctLetters.length} bonne${correctLetters.length > 1 ? "s" : ""} réponse${correctLetters.length > 1 ? "s" : ""}</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25">Mode strict</span>`
           }
         </div>
 
         ${
           q.context
-            ? `<div class="bg-zinc-950/80 border-l-4 border-indigo-500 rounded-r-2xl px-4 py-3 text-sm text-zinc-300 leading-relaxed">${esc(q.context)}</div>`
+            ? `<div class="glass-inset border-l-4 border-l-indigo-500 rounded-r-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${esc(q.context)}</div>`
             : ""
         }
 
-        <h2 class="text-base sm:text-lg font-bold text-zinc-50 leading-snug">${esc(q.question)}</h2>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">${esc(q.question)}</h2>
 
         <div class="space-y-2.5">${optionsHtml}</div>
 
         ${
           !qcmSubmitted
-            ? `<button id="qcm-submit-btn" class="w-full py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-40 text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition-all" ${
+            ? `<button id="qcm-submit-btn" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 disabled:opacity-40 text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition-all" ${
                 qcmSelected.size === 0 ? "disabled" : ""
               }>
                  Valider ma réponse (règle tout ou rien)
@@ -441,8 +448,8 @@
             : `<div class="space-y-3 pt-2 animate-fade-in">
                  <div class="p-4 rounded-2xl border ${
                    isAllCorrect
-                     ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
-                     : "bg-rose-500/15 border-rose-500/40 text-rose-200"
+                     ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-200"
+                     : "bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-200"
                  }">
                    <p class="font-bold text-sm sm:text-base">${
                      isAllCorrect
@@ -451,21 +458,21 @@
                    }</p>
                  </div>
 
-                 <details open class="group bg-zinc-950/80 border border-zinc-800 rounded-2xl overflow-hidden">
-                   <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-sky-300">
+                 <details open class="group glass-inset rounded-2xl overflow-hidden">
+                   <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-sky-700 dark:text-sky-300">
                      <span>⚙️ Comment agissent ces médicaments ?</span>
                      <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                    </summary>
-                   <div class="px-4 pb-3.5 pt-1 text-sm text-zinc-300 leading-relaxed border-t border-zinc-800/60">${formatMultiline(q.mechanism)}</div>
+                   <div class="px-4 pb-3.5 pt-1 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-900/5 dark:border-white/5">${formatMultiline(q.mechanism)}</div>
                  </details>
 
-                 <div class="bg-amber-500/10 border border-amber-500/25 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-200">
-                   <strong class="text-amber-300">🎯 Réflexe examen :</strong> ${esc(q.keyTakeaway)}
+                 <div class="bg-amber-500/12 border border-amber-500/30 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                   <strong class="text-amber-700 dark:text-amber-300">🎯 Réflexe examen :</strong> ${esc(q.keyTakeaway)}
                  </div>
 
                  <div class="flex gap-3 pt-1">
-                   <button id="qcm-prev-btn" class="px-4 py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-sm">← Préc.</button>
-                   <button id="qcm-next-btn" class="flex-1 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-base shadow-lg shadow-indigo-500/20">Question suivante →</button>
+                   <button id="qcm-prev-btn" class="px-4 py-3.5 rounded-2xl glass-inset text-slate-700 dark:text-slate-200 font-semibold text-sm">← Préc.</button>
+                   <button id="qcm-next-btn" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white font-semibold text-base shadow-lg shadow-indigo-500/20">Question suivante →</button>
                  </div>
                </div>`
         }
@@ -517,7 +524,7 @@
   }
 
   // =========================================================================
-  // ONGLET 3 : FICHES RÉFLEXES IDE (DCI, Classes & Éléments dépliables)
+  // ONGLET 3 : FICHES RÉFLEXES IDE
   // =========================================================================
   function renderFichesView() {
     const container = document.getElementById("fiches-container");
@@ -539,7 +546,7 @@
     });
 
     if (!filtered.length) {
-      container.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center text-zinc-400">Aucune fiche ne correspond à « ${esc(ficheQuery)} ».</div>`;
+      container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400">Aucune fiche ne correspond à « ${esc(ficheQuery)} ».</div>`;
       return;
     }
 
@@ -549,46 +556,47 @@
         const drugsRows = f.drugs
           .map(
             (d) => `
-          <div class="py-2.5 border-b border-zinc-800/70 last:border-0 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+          <div class="py-2.5 border-b border-slate-900/5 dark:border-white/5 last:border-0 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
             <div>
-              <span class="font-semibold text-zinc-100 text-sm">${esc(d.dci)}</span>
-              <span class="text-sky-400 text-xs sm:text-sm ml-1.5">${esc(d.brands)}</span>
+              <span class="font-semibold text-slate-900 dark:text-white text-sm">${esc(d.dci)}</span>
+              <span class="text-sky-600 dark:text-sky-400 text-xs sm:text-sm ml-1.5 font-medium">${esc(d.brands)}</span>
             </div>
-            <span class="text-xs text-zinc-400 sm:text-right">${esc(d.note)}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 sm:text-right">${esc(d.note)}</span>
           </div>`
           )
           .join("");
 
+        const openAttr = fichesExpandAll || Boolean(q) ? "open" : "";
         const sectionsHtml = f.sections
           .map(
-            (s, idx) => `
-          <details ${idx === 0 ? "open" : ""} class="group bg-zinc-950/70 border border-zinc-800 rounded-2xl overflow-hidden">
-            <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-zinc-100 hover:bg-zinc-900/60">
+            (s) => `
+          <details ${openAttr} class="group glass-inset rounded-2xl overflow-hidden">
+            <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-slate-800 dark:text-slate-100">
               <span>${s.icon} ${esc(s.title)}</span>
-              <svg class="w-4 h-4 text-zinc-400 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </summary>
-            <div class="px-4 pb-3.5 pt-2 text-sm text-zinc-300 leading-relaxed border-t border-zinc-800/60">${formatMultiline(s.content)}</div>
+            <div class="px-4 pb-3.5 pt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-900/5 dark:border-white/5">${formatMultiline(s.content)}</div>
           </details>`
           )
           .join("");
 
         return `
-          <article class="bg-zinc-900/95 border border-zinc-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-lg">
+          <article class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${esc(ch.short)}</span>
-                <span class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-zinc-800 text-zinc-300">${esc(f.badge)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(f.badge)}</span>
               </div>
-              <h3 class="text-base sm:text-lg font-bold text-zinc-50 leading-snug">${esc(f.classe)}</h3>
-              <p class="text-sm text-zinc-300 leading-relaxed">${esc(f.summary)}</p>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">${esc(f.classe)}</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${esc(f.summary)}</p>
             </div>
 
-            <details open class="group bg-zinc-950/80 border border-sky-500/25 rounded-2xl overflow-hidden">
-              <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-sky-300">
+            <details ${openAttr} class="group glass-inset rounded-2xl overflow-hidden border border-sky-500/25">
+              <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-sky-700 dark:text-sky-300">
                 <span>💊 Principes actifs (DCI) & Spécialités (${f.drugs.length})</span>
                 <svg class="w-4 h-4 transition-transform group-open:rotate-180 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
               </summary>
-              <div class="px-4 pb-2 border-t border-zinc-800/70">${drugsRows}</div>
+              <div class="px-4 pb-2 border-t border-slate-900/5 dark:border-white/5">${drugsRows}</div>
             </details>
 
             <div class="space-y-2">${sectionsHtml}</div>
@@ -599,7 +607,7 @@
   }
 
   // =========================================================================
-  // ONGLET 4 : CALCULS DE DOSES (Générateur aléatoire IFSI S3)
+  // ONGLET 4 : CALCULS DE DOSES
   // =========================================================================
   function renderDosesView() {
     if (!currentDose && window.PHARMA_DOSES) {
@@ -609,26 +617,26 @@
     if (!currentDose) return;
 
     container.innerHTML = `
-      <div class="bg-zinc-900/95 border border-zinc-800 rounded-3xl p-5 sm:p-7 shadow-xl space-y-5 animate-card-in">
+      <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-5 animate-card-in">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${esc(currentDose.category)}</span>
-          <span class="text-xs text-zinc-400">Score session : <strong class="text-zinc-100">${doseStats.ok} / ${doseStats.total}</strong></span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">${esc(currentDose.category)}</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Score session : <strong class="text-slate-900 dark:text-white">${doseStats.ok} / ${doseStats.total}</strong></span>
         </div>
 
         <div class="space-y-2">
-          <h2 class="text-lg sm:text-xl font-bold text-zinc-50">${esc(currentDose.title)}</h2>
-          <p class="text-sm sm:text-base text-zinc-300 leading-relaxed bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4">${currentDose.statement}</p>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${esc(currentDose.title)}</h2>
+          <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed glass-inset rounded-2xl p-4">${currentDose.statement}</p>
         </div>
 
         <div class="space-y-3">
-          <label for="dose-input" class="block text-sm font-semibold text-indigo-300">${esc(currentDose.question)}</label>
+          <label for="dose-input" class="block text-sm font-semibold text-indigo-700 dark:text-indigo-300">${esc(currentDose.question)}</label>
           <div class="flex items-center gap-2.5">
-            <input id="dose-input" type="text" inputmode="decimal" placeholder="Ex. ${currentDose.answer}" class="flex-1 bg-zinc-950 border border-zinc-700 focus:border-indigo-400 focus:outline-none rounded-2xl px-4 py-3.5 text-lg font-bold text-white tabular-nums" />
-            <span class="px-4 py-3.5 rounded-2xl bg-zinc-800 text-zinc-200 font-semibold text-sm shrink-0">${esc(currentDose.unit)}</span>
+            <input id="dose-input" type="text" inputmode="decimal" placeholder="Ta réponse..." class="flex-1 glass-inset rounded-2xl px-4 py-3.5 text-lg font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            <span class="px-4 py-3.5 rounded-2xl glass-inset text-slate-700 dark:text-slate-200 font-semibold text-sm shrink-0">${esc(currentDose.unit)}</span>
           </div>
           <div class="flex gap-2.5">
-            <button id="dose-check-btn" class="flex-1 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-base shadow-lg shadow-indigo-500/20 transition-all">Vérifier</button>
-            <button id="dose-new-btn" class="px-4 py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-sm">Nouvel exo ↻</button>
+            <button id="dose-check-btn" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 disabled:opacity-45 text-white font-semibold text-base shadow-lg shadow-indigo-500/20 transition-all">Vérifier</button>
+            <button id="dose-new-btn" class="px-4 py-3.5 rounded-2xl glass-inset text-slate-700 dark:text-slate-200 font-semibold text-sm">Nouvel exo ↻</button>
           </div>
         </div>
 
@@ -642,11 +650,16 @@
     const fb = document.getElementById("dose-feedback");
 
     function checkDose() {
+      if (doseAnswered) return;
       const val = parseFloat(String(input.value).replace(",", "."));
       if (Number.isNaN(val)) {
         input.focus();
         return;
       }
+      doseAnswered = true;
+      checkBtn.disabled = true;
+      input.disabled = true;
+
       const ok = Math.abs(val - currentDose.answer) <= currentDose.tolerance;
       doseStats.total += 1;
       if (ok) doseStats.ok += 1;
@@ -656,8 +669,8 @@
       fb.innerHTML = `
         <div class="p-4 rounded-2xl border ${
           ok
-            ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
-            : "bg-rose-500/15 border-rose-500/40 text-rose-200"
+            ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-200"
+            : "bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-200"
         }">
           <p class="font-bold text-sm sm:text-base">${
             ok
@@ -666,18 +679,18 @@
           }</p>
         </div>
 
-        <details open class="group bg-zinc-950/80 border border-zinc-800 rounded-2xl overflow-hidden">
-          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-semibold text-sky-300">
+        <details open class="group glass-inset rounded-2xl overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer text-sm font-semibold text-sky-700 dark:text-sky-300">
             <span>🧮 Correction étape par étape</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </summary>
-          <div class="px-4 pb-3.5 pt-1 space-y-1.5 text-sm text-zinc-300 border-t border-zinc-800/60">
+          <div class="px-4 pb-3.5 pt-1 space-y-1.5 text-sm text-slate-700 dark:text-slate-300 border-t border-slate-900/5 dark:border-white/5">
             ${currentDose.steps.map((s) => `<p>${s}</p>`).join("")}
           </div>
         </details>
 
-        <div class="bg-amber-500/10 border border-amber-500/25 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-200">
-          <strong class="text-amber-300">🩺 Rappel IDE :</strong> ${esc(currentDose.tip)}
+        <div class="bg-amber-500/12 border border-amber-500/30 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+          <strong class="text-amber-700 dark:text-amber-300">🩺 Rappel IDE :</strong> ${esc(currentDose.tip)}
         </div>
       `;
     }
@@ -688,15 +701,16 @@
     });
     newBtn.addEventListener("click", () => {
       currentDose = window.PHARMA_DOSES.generate();
+      doseAnswered = false;
       renderDosesView();
     });
   }
 
-  // =========================================================================
-  // INITIALISATION
-  // =========================================================================
   function init() {
     document.getElementById("session-count").textContent = String(sessionCount);
+
+    const themeBtn = document.getElementById("theme-toggle-btn");
+    if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -738,6 +752,38 @@
       });
     }
 
+    const qcmNavPrev = document.getElementById("qcm-nav-prev");
+    const qcmNavNext = document.getElementById("qcm-nav-next");
+    if (qcmNavPrev) {
+      qcmNavPrev.addEventListener("click", () => {
+        const list = getFilteredQcms();
+        if (!list.length) return;
+        qcmIndex = (qcmIndex - 1 + list.length) % list.length;
+        qcmSelected.clear();
+        qcmSubmitted = false;
+        renderQcmView();
+      });
+    }
+    if (qcmNavNext) {
+      qcmNavNext.addEventListener("click", () => {
+        const list = getFilteredQcms();
+        if (!list.length) return;
+        qcmIndex = (qcmIndex + 1) % list.length;
+        qcmSelected.clear();
+        qcmSubmitted = false;
+        renderQcmView();
+      });
+    }
+
+    const expandAllBtn = document.getElementById("fiches-expand-btn");
+    if (expandAllBtn) {
+      expandAllBtn.addEventListener("click", () => {
+        fichesExpandAll = !fichesExpandAll;
+        expandAllBtn.textContent = fichesExpandAll ? "Tout replier" : "Tout déplier";
+        renderFichesView();
+      });
+    }
+
     const resetAllBtn = document.getElementById("reset-all-progress");
     if (resetAllBtn) {
       resetAllBtn.addEventListener("click", () => {
@@ -745,6 +791,11 @@
         fcProgress = {};
         qcmProgress = {};
         sessionCount = 0;
+        recentIds = [];
+        currentCard = null;
+        cardRevealed = false;
+        qcmSelected.clear();
+        qcmSubmitted = false;
         saveJSON(STORAGE_FC, {});
         saveJSON(STORAGE_QCM, {});
         saveJSON(STORAGE_SESSION, 0);
@@ -753,9 +804,9 @@
       });
     }
 
-    // Raccourcis clavier (pratique sur iPad avec clavier ou ordinateur)
     document.addEventListener("keydown", (e) => {
-      if (activeTab !== "flashcards" || e.target.tagName === "INPUT") return;
+      const tag = e.target.tagName;
+      if (activeTab !== "flashcards" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
       if (e.code === "Space" && !cardRevealed) {
         e.preventDefault();
         cardRevealed = true;

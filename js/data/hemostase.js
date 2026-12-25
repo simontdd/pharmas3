@@ -187,6 +187,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "CI majeures", body: "Tout saignement actif et HTA sévère non contrôlée." }
     ]
+  },
+  {
+    id: "hem_fc_07",
+    chapter: "hemostase",
+    tag: "Mécanisme",
+    front: "Comment agit le Clopidogrel (Plavix®) par rapport à l'Aspirine (Kardégic®) ?",
+    frontSub: "Bithérapie antiagrégante (stent, SCA)",
+    answer: "Aspirine bloque irréversiblement la COX-1 (→ ↓ TXA2). Clopidogrel (prodrogue CYP450) bloque irréversiblement le récepteur P2Y12 de l'ADP (délai max ~5 j sans dose de charge).",
+    dci: "Acide acétylsalicylique (Kardégic®) + Clopidogrel (Plavix®), Prasugrel, Ticagrélor",
+    classe: "Antiagrégants plaquettaires",
+    details: [
+      { title: "Surveillance & CI Aspirine", body: "Surveiller épistaxis, gingivorragies, hémorragie digestive. CI absolues : ulcère gastroduodénal évolutif, hémorragie active, hypersensibilité." }
+    ]
+  },
+  {
+    id: "hem_fc_08",
+    chapter: "hemostase",
+    tag: "Éducation",
+    front: "Un patient sous Coumadine® (AVK) te demande s'il doit supprimer tous les légumes verts (vitamine K). Que réponds-tu ?",
+    frontSub: "Éducation thérapeutique AVK",
+    answer: "NON ! Il ne faut pas faire de régime strict sans vitamine K, mais garder une alimentation ÉQUILIBRÉE et régulière en évitant les variations brutales d'apports en aliments riches en vitamine K.",
+    dci: "Warfarine (Coumadine®), Fluindione (Préviscan®), Acénocoumarol (Sintrom®)",
+    classe: "AVK — Éducation patient",
+    details: [
+      { title: "Les autres règles clés AVK", body: "Prise à heure fixe, carnet de suivi AVK, connaître sa cible INR, zéro automédication (aspirine/AINS), pas d'injection IM, prévenir tout pro de santé." }
+    ]
+  },
+  {
+    id: "hem_fc_09",
+    chapter: "hemostase",
+    tag: "Surveillance IDE",
+    front: "Quel est l'objectif d'INR avant un geste invasif à fort risque hémorragique (chirurgie lourde, ponction lombaire) sous AVK ?",
+    frontSub: "Gestion péri-opératoire des AVK",
+    answer: "INR < 1,5 (arrêt de l'AVK ~5 jours avant, relais par héparine 3 jours avant, arrêt de l'héparine la veille). Les gestes à faible risque (dentaire, cataracte) restent possibles sous INR 2-3.",
+    dci: "AVK (Coumadine®, Préviscan®, Sintrom®)",
+    classe: "AVK — Péri-opératoire",
+    details: [
+      { title: "Et si INR > 6 sans hémorragie grave ?", body: "Arrêt de l'AVK + Vitamine K per os (si hémorragie grave : Vitamine K + PPSB/Octaplex®)." }
+    ]
+  },
+  {
+    id: "hem_fc_10",
+    chapter: "hemostase",
+    tag: "DCI ↔ Classe",
+    front: "À quoi correspond le Fondaparinux (Arixtra®) : voie, mécanisme, élimination et surveillance ?",
+    frontSub: "Pentasaccharide synthétique",
+    answer: "Anticoagulant injectable SC à action anti-Xa pure (via antithrombine), élimination rénale, sans surveillance biologique en routine (utilisation curative).",
+    dci: "Fondaparinux (Arixtra®)",
+    classe: "Pentasaccharide (Anticoagulant injectable)",
+    details: [
+      { title: "Et la Bivalirudine ?", body: "Hirudine injectable IV à action anti-IIa directe, utilisée en cardiologie interventionnelle / SCA." }
+    ]
   }
 );
 
@@ -238,5 +290,36 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Hémostase primaire (AAP : COX-1/P2Y12) → Coagulation (Héparines via antithrombine, AVK sur II/VII/IX/X, AOD directs sur Xa ou IIa) → Fibrinolyse (Altéplase → plasmine).",
     keyTakeaway: "Kardégic® = aspirine (COX-1, primaire) · Pradaxa® = anti-IIa · Eliquis®/Xarelto® = anti-Xa · Actilyse® = fibrinolyse."
+  },
+  {
+    id: "hem_qcm_04",
+    chapter: "hemostase",
+    source: "TD Stabilisation",
+    context: "M. P., 81 ans, polymédiqué, vient en consultation avec une prescription d'apixaban (Eliquis®) pour une fibrillation atriale. Aucune prise de sang n'a été faite depuis 1 an.",
+    question: "Quelles propositions concernant les AOD (Eliquis®, Xarelto®, Pradaxa®) sont exactes ?",
+    options: [
+      { letter: "A", text: "Le patient cumule le trépied du mésusage ANSM : âge > 75 ans, polymédication et absence de contrôle de la fonction rénale", correct: true, explain: "Vrai : même sans suivi INR, le contrôle de la créatinine/DFG est indispensable sous AOD !" },
+      { letter: "B", text: "Les AOD sont contre-indiqués si la clairance de la créatinine est inférieure à 30 mL/min", correct: true, explain: "Vrai : risque d'accumulation et d'hémorragie grave." },
+      { letter: "C", text: "Les AOD ont une action rapide et une demi-vie courte, ce qui expose à un sous-dosage rapide en cas d'oubli", correct: true, explain: "Vrai : l'observance régulière est capitale." },
+      { letter: "D", text: "Un contrôle mensuel de l'INR est obligatoire sous Eliquis®", correct: false, explain: "Faux : pas de surveillance biologique de routine ni d'INR sous AOD." },
+      { letter: "E", text: "L'idarucizumab (Praxbind®) est l'antidote spécifique du dabigatran (Pradaxa®)", correct: true, explain: "Vrai : anticorps monoclonal spécifique anti-dabigatran." }
+    ],
+    mechanism: "Apixaban et rivaroxaban bloquent directement le facteur Xa ; dabigatran bloque directement le facteur IIa (thrombine). Élimination rénale partielle/importante → fonction rénale obligatoire.",
+    keyTakeaway: "AOD = action rapide, pas d'INR, MAIS surveiller la fonction rénale (CI < 30 mL/min) · Antidote Pradaxa® = Praxbind®."
+  },
+  {
+    id: "hem_qcm_05",
+    chapter: "hemostase",
+    source: "TD Stabilisation",
+    context: "Vous préparez l'éducation thérapeutique d'une patiente qui rentre chez elle sous warfarine (Coumadine®) après une embolie pulmonaire.",
+    question: "Quels conseils sont exacts ?",
+    options: [
+      { letter: "A", text: "Prendre son traitement à heure fixe et tenir à jour son carnet de suivi AVK", correct: true, explain: "Vrai : à présenter à tout professionnel de santé." },
+      { letter: "B", text: "Supprimer définitivement tous les aliments contenant de la vitamine K (choux, épinards, brocolis)", correct: false, explain: "Faux : alimentation équilibrée et régulière, sans régime strict ni variation brutale." },
+      { letter: "C", text: "Éviter toute automédication (en particulier aspirine et AINS) et les injections intramusculaires", correct: true, explain: "Vrai : risque hémorragique majeur et hématome profond en IM." },
+      { letter: "D", text: "Pour une embolie pulmonaire, son INR cible habituel se situe entre 2 et 3", correct: true, explain: "Vrai : 2-3 pour MTEV/FA (2,5-3,5 pour valve mécanique)." }
+    ],
+    mechanism: "La warfarine antagonise la vitamine K au niveau hépatique : un apport alimentaire régulier en vitamine K permet de stabiliser l'INR sans carence.",
+    keyTakeaway: "AVK = heure fixe, carnet, cible INR (2-3 ou 2,5-3,5), alimentation équilibrée, zéro AINS/aspirine/IM."
   }
 );

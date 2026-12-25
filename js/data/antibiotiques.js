@@ -178,6 +178,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Associations", body: "2 bactéricides de mécanismes différents = SYNERGIE (ex. Amikacine + Ofloxacine). Bactéricide + bactériostatique = ANTAGONISME." }
     ]
+  },
+  {
+    id: "atb_fc_07",
+    chapter: "antibiotiques",
+    tag: "Surveillance IDE",
+    front: "Qu'est-ce qu'une incompatibilité physico-chimique en perfusion IV, et quels sont les 2 exemples célèbres du cours ?",
+    frontSub: "Sécurité des perfusions en Y",
+    answer: "Réaction in vitro entre 2 molécules (précipité, cristaux, parfois INVISIBLE) → obstruction KT, embolie mortelle, perte d'efficacité. Exemples : Ceftazidime + Vancomycine ; Furosémide + G5 %.",
+    dci: "Ceftazidime + Vancomycine · Furosémide + G5 %",
+    classe: "Incompatibilités IV",
+    details: [
+      { title: "Règle IDE absolue", body: "Ne JAMAIS mélanger 2 médicaments dans la même poche. Toujours vérifier le tableau de compatibilité en Y (ou appeler la pharmacie) et vérifier la stabilité sur 24h (ex. Céfotaxime 20 g/24h impossible en une seule poche)." }
+    ]
+  },
+  {
+    id: "atb_fc_08",
+    chapter: "antibiotiques",
+    tag: "DCI ↔ Classe",
+    front: "Quelles familles d'antibiotiques sont SANS RISQUE pendant la grossesse, et lesquelles sont CONTRE-INDIQUÉES ?",
+    frontSub: "Terrain grossesse — Antibiotiques",
+    answer: "SANS RISQUE : Bêta-lactamines (pénicillines, céphalosporines), Macrolides 1G (érythromycine, spiramycine), Métronidazole. CONTRE-INDIQUÉS : Aminosides, Tétracyclines, Fluoroquinolones, Bactrim®, Macrolides 2G (azithro/clarithro), Phénicolés.",
+    dci: "Amoxicilline, Ceftriaxone, Spiramycine vs Amikacine, Doxycycline, Ciprofloxacine, Bactrim®",
+    classe: "Antibiotiques & Grossesse",
+    details: [
+      { title: "Pourquoi ?", body: "Aminosides = néphro/ototoxicité fœtale ; Tétracyclines = dents/os ; FQ = cartilages ; Phénicolés = syndrome du bébé gris ; Bactrim® = anémie/malformations." }
+    ]
+  },
+  {
+    id: "atb_fc_09",
+    chapter: "antibiotiques",
+    tag: "DCI ↔ Classe",
+    front: "Relie chaque C3G / Pénicilline à sa spécialité : Ceftriaxone, Ceftazidime, Cloxacilline, Pipéracilline-Tazobactam, Imipénem.",
+    frontSub: "DCI ↔ Noms commerciaux Bêta-lactamines",
+    answer: "Ceftriaxone = Rocéphine® (C3G) · Ceftazidime = Fortum® (C3G) · Cloxacilline = Orbénine® (Péni M) · Pipéracilline-Tazobactam = Tazocilline® · Imipénem = Tiénam® (Carbapénème).",
+    dci: "Rocéphine®, Fortum®, Orbénine®, Tazocilline®, Tiénam®",
+    classe: "Bêta-lactamines",
+    details: [
+      { title: "C1G / C2G / C4G / C5G", body: "C1G : Céfazoline (antibioprophylaxie chir.) ; C2G : Céfuroxime (Zinnat®) ; C4G : Céfépime (Axépim®) ; C5G : Ceftaroline (Zinforo®)." }
+    ]
+  },
+  {
+    id: "atb_fc_10",
+    chapter: "antibiotiques",
+    tag: "Surveillance IDE",
+    front: "Comment évalue-t-on l'efficacité d'une antibiothérapie probabiliste à 48–72 h ?",
+    frontSub: "Bon usage HAS & Rôle IDE",
+    answer: "1) Amélioration clinique des symptômes, 2) Apyrexie (baisse de la fièvre), 3) Négativation des cultures + désescalade vers un spectre plus étroit selon l'antibiogramme (S / I / R).",
+    dci: "Toute antibiothérapie probabiliste",
+    classe: "Bon usage des antibiotiques",
+    details: [
+      { title: "Antibiogramme S / I / R", body: "S = Sensible (efficace), I = Sensible à forte exposition, R = Résistante (inefficace). Rappel : CMI = plus faible concentration inhibant la croissance bactérienne après 18h à 37°C." }
+    ]
   }
 );
 
@@ -227,5 +279,35 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Chaque famille a une toxicité spécifique liée à sa cible ou son métabolisme : chélation calcique (tétracyclines), toxicité tendineuse/cartilagineuse (FQ), inhibition CYP3A4 et allongement QT (macrolides).",
     keyTakeaway: "Tétracyclines (<8 ans, laitages, soleil) · FQ (tendon, <15 ans) · Métronidazole (alcool) · Macrolides (inhib. CYP3A4 + QT)."
+  },
+  {
+    id: "atb_qcm_04",
+    chapter: "antibiotiques",
+    source: "TD Stabilisation",
+    context: "Un patient est hospitalisé pour méningite bactérienne avec prescription de Céfotaxime 20 g / 24 h IV en continu (flacons de 1 g et 2 g).",
+    question: "Quelles vérifications IDE sont indispensables avant de préparer cette perfusion ?",
+    options: [
+      { letter: "A", text: "Vérifier la concentration maximale autorisée et la stabilité de la solution sur 24 heures (tableau institutionnel)", correct: true, explain: "Vrai : le céfotaxime n'est pas stable 24h à 20 g dans une seule seringue/poche → il faut fractionner la préparation !" },
+      { letter: "B", text: "Vérifier les antécédents d'allergie aux bêta-lactamines (10 à 20 % d'allergie croisée pénicillines–céphalosporines)", correct: true, explain: "Vrai : le céfotaxime est une céphalosporine de 3e génération (C3G)." },
+      { letter: "C", text: "Vérifier que les prélèvements bactériologiques (hémocultures, LCR) ont été réalisés avant la 1ère dose", correct: true, explain: "Vrai : règle d'or pour ne pas décapiter les prélèvements." },
+      { letter: "D", text: "Le céfotaxime est un antibiotique bactériostatique concentration-dépendant", correct: false, explain: "Faux : les β-lactamines sont BACTÉRICIDES et TEMPS-DÉPENDANTES (d'où la perfusion continue)." }
+    ],
+    mechanism: "Le céfotaxime (C3G) inhibe la synthèse du peptidoglycane de la paroi bactérienne ; étant temps-dépendant, la perfusion continue maintient la concentration au-dessus de la CMI en permanence.",
+    keyTakeaway: "Injectables à forte dose = toujours vérifier solvant, concentration max, stabilité 24h et compatibilités en Y !"
+  },
+  {
+    id: "atb_qcm_05",
+    chapter: "antibiotiques",
+    source: "Cours S3",
+    context: "Une femme enceinte au 2e trimestre présente une infection bactérienne nécessitant une antibiothérapie.",
+    question: "Quelles affirmations sur les antibiotiques et la grossesse / associations sont exactes ?",
+    options: [
+      { letter: "A", text: "L'amoxicilline (Clamoxyl®) et la spiramycine (Rovamycine®) sont utilisables sans risque pendant la grossesse", correct: true, explain: "Vrai : pénicillines/céphalosporines et macrolides 1G sont autorisés." },
+      { letter: "B", text: "La gentamicine (aminoside) et la doxycycline (tétracycline) sont contre-indiquées pendant la grossesse", correct: true, explain: "Vrai : néphro/ototoxicité fœtale (aminosides) et atteinte osseuse/dentaire (tétracyclines)." },
+      { letter: "C", text: "Associer un antibiotique bactéricide et un antibiotique bactériostatique produit un effet synergique", correct: false, explain: "Faux : bactéricide + bactériostatique = effet ANTAGONISTE !" },
+      { letter: "D", text: "Le cotrimoxazole (Bactrim®) bloque la synthèse des folates et expose à des toxidermies graves (Stevens-Johnson)", correct: true, explain: "Vrai : double blocage de l'acide folinique ; aussi CI grossesse et interactions AVK." }
+    ],
+    mechanism: "Un bactériostatique bloque la multiplication bactérienne dont certains bactéricides (comme les β-lactamines sur la paroi en construction) ont besoin pour lyser la bactérie → antagonisme.",
+    keyTakeaway: "Grossesse OK : β-lactamines, macrolides 1G, métronidazole · Jamais bactéricide + bactériostatique."
   }
 );

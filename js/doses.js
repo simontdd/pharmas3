@@ -38,8 +38,6 @@ window.PHARMA_DOSES = (function () {
     // 2. Insuline rapide au PSE (UI/h -> mL/h)
     function () {
       const uiH = pick([2, 3, 4, 5, 6, 8]);
-      const flaconUi = pick([40, 50]);
-      const vol = flaconUi; // 1 UI/mL ou 0.5 UI/mL
       const conc = pick([1, 0.5]); // UI/mL
       const prepUi = conc === 1 ? 50 : 25;
       const prepVol = 50;
@@ -114,7 +112,6 @@ window.PHARMA_DOSES = (function () {
     // 5. Dilution / Prélèvement de volume (ampoule KCl ou autre injectable)
     function () {
       const prescG = pick([1, 1.5, 2, 3]);
-      const ampPct = 10; // KCl 10% = 1 g dans 10 mL (0,1 g/mL)
       const volMl = round1(prescG * 10);
       return {
         category: "Dilution · Never Event KCl",

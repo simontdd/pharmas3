@@ -126,6 +126,45 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Surveillance biologique clé", body: "Glycémie (hyperglycémie) et KALIÉMIE (hypokaliémie → risque torsades de pointes), plus TA, poids, œdèmes." }
     ]
+  },
+  {
+    id: "tr_fc_04",
+    chapter: "transversal",
+    tag: "Mécanisme",
+    front: "Quelle est la différence entre un agoniste et un antagoniste compétitif sur un récepteur ?",
+    frontSub: "Rappel Pharmacodynamie S1 (10 % de l'épreuve S3)",
+    answer: "Agoniste : se fixe et ACTIVE le récepteur (ex. salbutamol sur β2, morphine sur μ). Antagoniste compétitif : se fixe SANS activer et bloque l'agoniste (ex. β-bloquants, naloxone, flumazénil).",
+    dci: "Salbutamol / Morphine vs β-bloquants / Naloxone / Flumazénil",
+    classe: "Pharmacodynamie (S1)",
+    details: [
+      { title: "Effet spécifique vs latéral", body: "Effet spécifique indissociable = même cible que l'effet voulu (morphine : antalgie + dépression respiratoire). Effet latéral = autre cible par manque de sélectivité." }
+    ]
+  },
+  {
+    id: "tr_fc_05",
+    chapter: "transversal",
+    tag: "Mécanisme",
+    front: "Qu'est-ce que l'Effet de Premier Passage (EPP) hépatique et quelles voies d'administration l'évitent ?",
+    frontSub: "Rappel Pharmacocinétique S1 (ADME)",
+    answer: "Perte de principe actif métabolisé par le foie avant la circulation générale (voie orale). Voies évitant l'EPP hépatique : IV, sublinguale, nasale, IM, SC (et rectale inférieure).",
+    dci: "Ex. Morphine (30 mg PO ≈ 10 mg IV)",
+    classe: "Pharmacocinétique — Absorption (S1)",
+    details: [
+      { title: "Fraction libre & albumine", body: "Dans le sang, seule la FRACTION LIBRE (non liée aux protéines plasmatiques comme l'albumine) est pharmacologiquement active et diffuse dans les tissus." }
+    ]
+  },
+  {
+    id: "tr_fc_06",
+    chapter: "transversal",
+    tag: "Antidote / Urgence",
+    front: "Quelles sont les erreurs de voie d'administration classées dans les Never Events ?",
+    frontSub: "Sécurité des soins (liste 2024)",
+    answer: "1) Injection INTRATHÉCALE au lieu de voie IV (ex. vinca-alcaloïdes), 2) Injection PARENTÉRALE (IV/IM/SC) au lieu de voie ORALE ou ENTÉRALE, 3) Confusion de gaz médicaux ou de dosettes plastique.",
+    dci: "Vinca-alcaloïdes · Gaz médicaux · Unidoses plastique",
+    classe: "Never Events 2024",
+    details: [
+      { title: "Autres Never Events au bloc / service", body: "Confusion éphédrine/épinéphrine, kétamine/eskétamine, curares, surdosage lidocaïne IV, surdosage anticancéreux (pédiatrie)." }
+    ]
   }
 );
 
@@ -160,5 +199,20 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Les corticoïdes agissent sur des récepteurs cytoplasmiques qui migrent dans le noyau pour moduler l'expression de gènes (blocage de la phospholipase A2 et des cytokines). Leur métabolisme hépatique les rend sensibles aux inducteurs enzymatiques.",
     keyTakeaway: "Corticoïdes = matin + arrêt progressif + surveiller glycémie/K+/TA · Équilibre = 5 T1/2 · Inducteur = sous-dosage."
+  },
+  {
+    id: "tr_qcm_03",
+    chapter: "transversal",
+    source: "Cours S1",
+    context: "Rappel S1 (Pharmacocinétique / Pharmacodynamie) : un patient âgé insuffisant rénal reçoit un médicament à marge thérapeutique étroite fortement lié à l'albumine.",
+    question: "Quelles propositions sont exactes ?",
+    options: [
+      { letter: "A", text: "Seule la fraction libre (non liée à l'albumine) du médicament est active et diffuse vers les tissus", correct: true, explain: "Vrai : une hypoalbuminémie ou une compétition augmente la fraction libre → risque de surdosage." },
+      { letter: "B", text: "La voie sublinguale et la voie IV évitent l'effet de premier passage hépatique", correct: true, explain: "Vrai : contrairement à la voie orale qui passe par la veine porte et le foie." },
+      { letter: "C", text: "Un inhibiteur enzymatique (ex. jus de pamplemousse, macrolides) accélère l'élimination du médicament et provoque un sous-dosage", correct: false, explain: "Faux : un inhibiteur BLOQUE la dégradation → risque de SURDOSAGE immédiat !" },
+      { letter: "D", text: "La quasi-totalité d'un médicament est éliminée après 5 à 7 demi-vies (T1/2)", correct: true, explain: "Vrai : ~97 % à 5 T1/2 et > 99 % à 7 T1/2." }
+    ],
+    mechanism: "L'ADME (Absorption, Distribution, Métabolisme, Élimination) gouverne la concentration active au site d'action : toute atteinte rénale/hépatique ou interaction CYP450 modifie l'exposition du patient.",
+    keyTakeaway: "Fraction libre = active · IV/sublingual = pas d'EPP hépatique · Inhibiteur CYP = surdosage · 5-7 T1/2 = élimination."
   }
 );

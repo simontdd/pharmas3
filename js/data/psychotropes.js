@@ -279,6 +279,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Avantage / Inconvénient des formes LP", body: "Avantage : meilleure observance et qualité de vie (chez patient stabilisé). Inconvénient : demi-vie très longue → si surdosage ou EI, l'effet persiste plusieurs semaines." }
     ]
+  },
+  {
+    id: "psy_fc_11",
+    chapter: "psychotropes",
+    tag: "DCI ↔ Classe",
+    front: "Quelle est la particularité réglementaire du Zolpidem (Stilnox®) et quel est son avantage sur le sommeil ?",
+    frontSub: "Apparentés BZD (Z-drugs : zolpidem, zopiclone)",
+    answer: "Zolpidem (Stilnox®) est assimilé stupéfiant (ordonnance sécurisée en toutes lettres, max 4 sem). Comme le zopiclone (Imovane®), il préserve les sommeils lent profond et paradoxal.",
+    dci: "Zolpidem (Stilnox®), Zopiclone (Imovane®)",
+    classe: "Hypnotiques apparentés BZD",
+    details: [
+      { title: "Sujet âgé", body: "Demi-dose recommandée pour zolpidem et zopiclone (risque de chutes, confusion, amnésie antérograde)." }
+    ]
+  },
+  {
+    id: "psy_fc_12",
+    chapter: "psychotropes",
+    tag: "Effets indésirables",
+    front: "Neuroleptiques : distingue les dystonies aiguës (36h), le syndrome extrapyramidal (semaines) et les dyskinésies tardives (> 3 mois).",
+    frontSub: "Chronologie des effets moteurs D2",
+    answer: "36 premières h : dystonies aiguës (torticolis, crise oculogyre, trismus, protrusion langue). Premières sem : parkinsonien (rigidité, akinésie, tremblements, akathisie). > 3 mois : dyskinésies tardives (mouvements involontaires orofaciaux).",
+    dci: "Surtout neuroleptiques 1G (Halopéridol, Chlorpromazine)",
+    classe: "Effets neurologiques des neuroleptiques",
+    details: [
+      { title: "Autres EI à surveiller", body: "Allongement du QT (ECG !), hypotension orthostatique (α1), effets métaboliques des 2G (poids, diabète, lipides), hyperprolactinémie." }
+    ]
+  },
+  {
+    id: "psy_fc_13",
+    chapter: "psychotropes",
+    tag: "Mécanisme",
+    front: "Quelle différence d'effets indésirables entre ISRS (Sertraline), IRSNA (Venlafaxine) et Tricycliques ?",
+    frontSub: "Les 3 grandes familles d'antidépresseurs",
+    answer: "ISRS : nausées/diarrhées, syndrome sérotoninergique (+ QT citalopram/escitalopram). IRSNA : poussées hypertensives & palpitations (noradrénaline). Tricycliques : nombreux effets atropiniques (bouche sèche, rétention urinaire, glaucome) et troubles du rythme.",
+    dci: "Sertraline (Zoloft®), Venlafaxine (Effexor LP®), Duloxétine (Cymbalta®)",
+    classe: "Antidépresseurs",
+    details: [
+      { title: "Durée & arrêt", body: "Phase aiguë 6-12 sem + consolidation 4-12 mois. Arrêt TOUJOURS progressif." }
+    ]
+  },
+  {
+    id: "psy_fc_14",
+    chapter: "psychotropes",
+    tag: "Effets indésirables",
+    front: "Quels sont les signes cliniques d'un surdosage GRAVE au Lithium (lithiémie > 0,8 mmol/L) ?",
+    frontSub: "Intoxication au Téralithe®",
+    answer: "Tremblements marqués, diarrhées persistantes, soif, dysarthrie, ataxie (troubles de l'équilibre), myoclonies, syndrome cérébelleux, état stuporeux.",
+    dci: "Lithium (Téralithe® 400 mg LP)",
+    classe: "Thymorégulateur",
+    details: [
+      { title: "EI tardifs fréquents", body: "Hypothyroïdie et goitre (surveiller TSH/T3/T4), prise de poids, soif/polyurie, acné. Tératogène cardiaque < 10 SA." }
+    ]
   }
 );
 
@@ -361,5 +413,20 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Le lithium est un ion proche du sodium (Na+) éliminé quasi exclusivement par le rein. Quand le rein manque d'eau ou de sodium (déshydratation, régime sans sel, diurétiques, AINS, IEC), il réabsorbe davantage le lithium → intoxication (ataxie, dysarthrie, tremblements).",
     keyTakeaway: "Lithium = 0,5-0,8 mmol/L avant la prise du soir · Rein + Thyroïde + Na+ · Zéro AINS/diurétiques/régime désodé."
+  },
+  {
+    id: "psy_qcm_06",
+    chapter: "psychotropes",
+    source: "TD Stabilisation",
+    context: "Un patient schizophrène pharmacorésistant est traité par clozapine (Leponex®) et lorazépam (Témesta®). Lors d'un transfert de service, le lorazépam est oublié pendant 48h et le patient fait une crise convulsive. De plus, il présente une fièvre à 38,6 °C et une angine.",
+    question: "Quelles propositions sont exactes ?",
+    options: [
+      { letter: "A", text: "La fièvre et l'angine sous clozapine imposent une NFS en urgence pour dépister une agranulocytose", correct: true, explain: "Vrai : chute des PNN (< 2000/mm³) et leucocytes (< 3500/mm³) = risque vital sous Leponex®." },
+      { letter: "B", text: "Sous clozapine, le carnet de surveillance impose une NFS hebdomadaire pendant 18 semaines puis mensuelle", correct: true, explain: "Vrai : et encore 1 mois après l'arrêt du traitement." },
+      { letter: "C", text: "La crise convulsive peut s'expliquer par le sevrage brutal en lorazépam (BZD anticonvulsivante)", correct: true, explain: "Vrai : ne jamais arrêter brutalement une BZD." },
+      { letter: "D", text: "La clozapine est un neuroleptique de 1ère génération prescrit en 1ère intention en ville", correct: false, explain: "Faux : c'est un neuroleptique 2G (atypique) à prescription initiale hospitalière en 2ème intention." }
+    ],
+    mechanism: "La clozapine bloque préférentiellement les récepteurs 5-HT2A > D2 (très efficace sur les schizophrénies résistantes) mais possède une toxicité hématologique grave (agranulocytose) et digestive (constipation sévère/occlusion).",
+    keyTakeaway: "Clozapine (Leponex®) = 2e intention + carnet NFS (18 sem hebdo puis mensuel) + fièvre/angine = NFS urgence."
   }
 );

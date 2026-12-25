@@ -180,6 +180,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Éducation patient", body: "Se lever progressivement (s'asseoir au bord du lit puis se lever), bien s'hydrater (surtout sujet âgé), éviter les AINS en automédication." }
     ]
+  },
+  {
+    id: "hta_fc_07",
+    chapter: "hta",
+    tag: "DCI ↔ Classe",
+    front: "Pourquoi faut-il être très vigilant lors d'une substitution entre Coversyl® et un générique de Périndopril ?",
+    frontSub: "Piège d'équivalence de sels (TD HTA)",
+    answer: "Ce sont deux sels différents : Coversyl® 2,5 / 5 / 10 mg (sel d'arginine) correspond à Périndopril générique 2 / 4 / 8 mg (sel de tert-butylamine).",
+    dci: "Périndopril (Coversyl® vs génériques)",
+    classe: "IEC (-pril)",
+    details: [
+      { title: "Autres équivalences citées au TD", body: "Ofloxacine 200 mg PO ≈ 200 mg IV ; Morphine 30 mg PO ≈ 10 mg IV. Toujours vérifier les équivalences avant toute substitution !" }
+    ]
+  },
+  {
+    id: "hta_fc_08",
+    chapter: "hta",
+    tag: "DCI ↔ Classe",
+    front: "Diltiazem (Tildiem®) et Vérapamil (Isoptine®) vs Amlodipine (Amlor®) : quelle différence d'effet sur la fréquence cardiaque ?",
+    frontSub: "Inhibiteurs calciques (non-DHP vs DHP)",
+    answer: "Amlodipine (-dipine) a un tropisme vasculaire → tachycardie réflexe possible. Diltiazem et Vérapamil ont un tropisme cardiaque → BRADYCARDISANTS (anti-arythmiques, anti-angoreux).",
+    dci: "Diltiazem (Tildiem®), Vérapamil (Isoptine®) vs Amlodipine (Amlor®), Nicardipine (Loxen®)",
+    classe: "Inhibiteurs calciques",
+    details: [
+      { title: "Association complémentaire", body: "Inhibiteur calcique DHP (tachycardisant) + β-bloquant (bradycardisant) : ex. Tenordate®, Logimax®." }
+    ]
+  },
+  {
+    id: "hta_fc_09",
+    chapter: "hta",
+    tag: "Éducation",
+    front: "Quelles sont les Règles Hygiéno-Diététiques (RHD) de 1ère ligne dans l'HTA, et quelle est la « règle des 3 » en automesure ?",
+    frontSub: "Prise en charge initiale HTA",
+    answer: "RHD : sel < 5 g/j, arrêt tabac, activité physique, perte de poids, modération alcool, fruits/légumes (K+). Règle des 3 : 3 mesures le matin, 3 le soir, pendant 3 jours (seuil HTA ≥ 135/85 mmHg).",
+    dci: "Mesures non médicamenteuses (1ère étape systématique)",
+    classe: "RHD & Automesure HTA",
+    details: [
+      { title: "HTA blouse blanche vs HTA sévère", body: "Blouse blanche = élevée au cabinet mais < 135/85 à domicile → pas de médicament d'emblée, RHD + suivi annuel. HTA sévère (> 180/110) → médicament immédiat + RHD." }
+    ]
+  },
+  {
+    id: "hta_fc_10",
+    chapter: "hta",
+    tag: "Mécanisme",
+    front: "Comment agissent les alpha-bloquants (Urapidil, Prazosine) et les dérivés nitrés (Trinitrine / Natispray®) ?",
+    frontSub: "Antihypertenseurs de 2e intention & urgences",
+    answer: "Alpha-bloquants : bloquent les récepteurs α1 vasculaires → vasodilatation (↓ RP ; EI : hypotension orthostatique +++). Dérivés nitrés : vasodilatation directe (angor, urgences HTA ; EI : céphalées, tachycardie).",
+    dci: "Urapidil (Eupressyl®), Prazosine (Minipress®) · Trinitrine (Natispray®, Nitriderm®)",
+    classe: "Alpha-bloquants & Dérivés nitrés",
+    details: [
+      { title: "Et les centraux (Clonidine / Catapressan®, Aldomet®) ?", body: "Freinent le tonus sympathique dans le bulbe rachidien → sédation (prudence conduite/alcool) et EFFET REBOND hypertensif si arrêt brutal." }
+    ]
   }
 );
 
@@ -230,5 +282,21 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "Le bisoprolol bloque les récepteurs β1 cardiaques (↓ FC, ↓ contractilité, ↓ rénine) et la clonidine diminue le tonus sympathique central dans le bulbe rachidien.",
     keyTakeaway: "β-bloquants = FC + PA, CI Asthme/Raynaud sévère, prudence diabète · Centraux = sédation + rebond HTA à l'arrêt."
+  },
+  {
+    id: "hta_qcm_04",
+    chapter: "hta",
+    source: "TD Stabilisation",
+    context: "Vous révisez la physiopathologie de l'HTA (Loi d'Ohm) et les critères diagnostiques avec un patient de 62 ans qui a une PA à 152/94 mmHg lors d'une première consultation.",
+    question: "Quelles affirmations sont exactes ?",
+    options: [
+      { letter: "A", text: "Selon la loi d'Ohm, PA = Résistances périphériques (RP) × Débit cardiaque (DC)", correct: true, explain: "Vrai : la PA augmente si la FC, la volémie ou la vasoconstriction (RP) augmentent." },
+      { letter: "B", text: "Une vasoconstriction diminue les résistances périphériques", correct: false, explain: "Faux : une vasoconstriction rétrécit le calibre artériel et AUGMENTE les résistances périphériques (donc la PA)." },
+      { letter: "C", text: "Le diagnostic d'HTA au cabinet se confirme sur 3 consultations successives sur 3 à 6 mois (≥ 140/90 mmHg)", correct: true, explain: "Vrai : ou par automesure à domicile selon la règle des 3 (seuil ≥ 135/85 mmHg)." },
+      { letter: "D", text: "Un traitement médicamenteux doit être instauré immédiatement dès la première mesure à 152/94 mmHg", correct: false, explain: "Faux : traitement immédiat seulement si HTA sévère (> 180/110 mmHg) ; sinon confirmation + RHD d'abord." },
+      { letter: "E", text: "Les organes cibles menacés par l'HTA chronique sont principalement le cerveau, le cœur et les reins", correct: true, explain: "Vrai : risque d'AVC, IC, IDM, insuffisance rénale, rétinopathie." }
+    ],
+    mechanism: "L'HTA chronique rigidifie les grosses artères et épaissit les petites artères, altérant la perfusion du cerveau, du cœur et des reins.",
+    keyTakeaway: "PA = RP × DC · Diagnostic sur 3 consultations (≥140/90) ou automesure (≥135/85) · RHD toujours en 1ère étape."
   }
 );

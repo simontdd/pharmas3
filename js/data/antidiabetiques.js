@@ -220,6 +220,58 @@ window.PHARMA_DATA.flashcards.push(
     details: [
       { title: "Objectif HbA1c général DT2", body: "HbA1c reflète les 2-3 derniers mois ; objectif usuel < 6,5 – 7 %." }
     ]
+  },
+  {
+    id: "diab_fc_09",
+    chapter: "antidiabetiques",
+    tag: "DCI ↔ Classe",
+    front: "Dans quel ordre décroissant de vitesse d'absorption injecte-t-on l'insuline selon les sites anatomiques ?",
+    frontSub: "Technique d'injection sous-cutanée",
+    answer: "Abdomen (le plus rapide → insulines rapides) > Bras (intermédiaire) > Cuisses et Fesses (le plus lent → insulines basales/lentes).",
+    dci: "Insulines rapides (abdomen) vs basales (cuisses/fesses)",
+    classe: "Administration des insulines",
+    details: [
+      { title: "Zone à éviter", body: "Éviter les 2-3 cm autour du nombril et toute zone indurée/lipodystrophique. Espacer chaque injection de 1-2 cm (4 quadrants)." }
+    ]
+  },
+  {
+    id: "diab_fc_10",
+    chapter: "antidiabetiques",
+    tag: "DCI ↔ Classe",
+    front: "Que signifie le chiffre dans Novomix 30® ou Humalog Mix 50® et quel geste est obligatoire avant injection ?",
+    frontSub: "Insulines pré-mélangées (biphasiques) & NPH",
+    answer: "Le chiffre indique le % d'insuline rapide (le reste étant de la NPH intermédiaire). Aspect laiteux (protamine) → TOUJOURS bien homogénéiser (retourner doucement) avant injection.",
+    dci: "Novomix 30/50®, Humalog Mix 25/50®, Insulatard® (NPH)",
+    classe: "Insulines intermédiaires & mélanges",
+    details: [
+      { title: "Concentrations pièges", body: "Attention aux stylos concentrés : Toujeo® = 300 UI/mL, Humalog KwikPen® = 200 UI/mL (ne jamais prélever dans un stylo avec une seringue !)." }
+    ]
+  },
+  {
+    id: "diab_fc_11",
+    chapter: "antidiabetiques",
+    tag: "Mécanisme",
+    front: "Quelle est la stratégie thérapeutique par étapes du DT2 (recommandations HAS) ?",
+    frontSub: "De la 1ère intention à l'insuline",
+    answer: "1) MHD à toutes les étapes → 2) Monothérapie : Metformine → 3) Bithérapie : Metformine + sulfamide (ou répaglinide / gliptine / gliflozine / GLP-1 / insuline selon écart HbA1c) → 4) Trithérapie / Insulinothérapie.",
+    dci: "Metformine (1ère intention)",
+    classe: "Stratégie thérapeutique DT2",
+    details: [
+      { title: "Critères diagnostiques du diabète", body: "Glycémie à jeun ≥ 1,26 g/L (7 mmol/L) à 2 reprises, OU ≥ 2,00 g/L à tout moment avec signes cliniques (3P : polyurie, polydipsie, polyphagie/amaigrissement)." }
+    ]
+  },
+  {
+    id: "diab_fc_12",
+    chapter: "antidiabetiques",
+    tag: "Effets indésirables",
+    front: "Quels médicaments peuvent DÉSÉQUILIBRER la glycémie d'un diabétique (hyperglycémiants vs hypoglycémiants) ?",
+    frontSub: "Interactions clés en pharmacologie S3",
+    answer: "Hyperglycémiants : corticoïdes, neuroleptiques 2G (atypiques), diurétiques, catécholamines. Hypoglycémiants : alcool (hypo retardée nocturne), β-bloquants (masquent aussi les signes !), IEC.",
+    dci: "Corticoïdes · Olanzapine · Alcool · β-bloquants",
+    classe: "Interactions glycémiques",
+    details: [
+      { title: "Carence sous Metformine", body: "Au long cours, la metformine expose à une carence en vitamine B12." }
+    ]
   }
 );
 
@@ -286,5 +338,21 @@ window.PHARMA_DATA.qcms.push(
     ],
     mechanism: "En hypoglycémie sévère, le cerveau manque de glucose (neuroglycopénie → coma) : il faut un apport parentéral immédiat (G30% IV ou glucagon qui déclenche la glycogénolyse hépatique).",
     keyTakeaway: "Hypo inconscient = RIEN par la bouche → PLS + G30% IV (hôpital) ou Glucagon IM/SC (domicile)."
+  },
+  {
+    id: "diab_qcm_05",
+    chapter: "antidiabetiques",
+    source: "TD Stabilisation",
+    context: "Un patient DT2 en insuffisance rénale sévère (DFG 22 mL/min) doit adapter son traitement antidiabétique oral.",
+    question: "Quelles propositions concernant les différentes classes d'antidiabétiques sont exactes ?",
+    options: [
+      { letter: "A", text: "Le répaglinide (Novonorm®) a une élimination biliaire et reste utilisable en cas d'insuffisance rénale sévère", correct: true, explain: "Vrai : contrairement à la metformine, aux sulfamides et aux gliflozines." },
+      { letter: "B", text: "Avec le répaglinide (Novonorm®), si le patient saute un repas, il doit sauter la prise correspondante", correct: true, explain: "Vrai : 1 repas = 1 prise (15-30 min avant, action courte 4-6h) pour éviter l'hypoglycémie." },
+      { letter: "C", text: "Les analogues du GLP-1 (Ozempic®, Victoza®) s'administrent par voie sous-cutanée et favorisent une perte de poids", correct: true, explain: "Vrai : ralentissent la vidange gastrique, augmentent la satiété et réduisent le risque CV." },
+      { letter: "D", text: "Les gliptines (Januvia®, Galvus®) stimulent directement la sécrétion de glucagon", correct: false, explain: "Faux : les incrétinomimétiques INHIBENT le glucagon et stimulent l'insuline de façon glucose-dépendante." },
+      { letter: "E", text: "Les gliptines et analogues du GLP-1 exposent à un risque rare mais grave de pancréatite aiguë", correct: true, explain: "Vrai : toute douleur abdominale intense persistante impose l'arrêt et un avis médical." }
+    ],
+    mechanism: "Le répaglinide ferme les canaux K+ ATP-dépendants des cellules β (action brève, élimination biliaire). Les incrétinomimétiques amplifient la voie GLP-1 de manière glucose-dépendante.",
+    keyTakeaway: "Répaglinide = 1 repas = 1 prise + OK IR sévère · GLP-1/Gliptines = risque pancréatite · Gliptines = peau (pemphigoïde)."
   }
 );
