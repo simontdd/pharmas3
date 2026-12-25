@@ -156,10 +156,11 @@
 
       <!-- Navigation iPad / Desktop -->
       <nav class="hidden md:flex items-center gap-1 glass-inset p-1 rounded-2xl">
-        <button data-tab="flashcards" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Flashcards</button>
-        <button data-tab="qcm" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">QCM Exam</button>
-        <button data-tab="fiches" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Fiches IDE</button>
-        <button data-tab="doses" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Doses</button>
+        <button data-tab="flashcards" class="nav-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all">Flashcards</button>
+        <button data-tab="qcm" class="nav-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all">QCM Exam</button>
+        <button data-tab="fiches" class="nav-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all">Fiches IDE</button>
+        <button data-tab="doses" class="nav-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all">Doses</button>
+        <button data-tab="stats" class="nav-btn px-3 py-1.5 rounded-xl text-sm font-medium transition-all">Suivi</button>
       </nav>
 
       <!-- Actions droite : Thème Clair/Sombre + Compteur -->
@@ -222,16 +223,24 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-3">
-        <select id="fc-tag-filter" class="glass-inset bg-white/80 dark:bg-slate-900/90 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
-          <option class="bg-white dark:bg-slate-900" value="all">Tous les thèmes de cartes</option>
-          <option class="bg-white dark:bg-slate-900" value="Mécanisme">⚙️ Mécanismes d'action</option>
-          <option class="bg-white dark:bg-slate-900" value="DCI ↔ Classe">💊 DCI ↔ Classe thérapeutique</option>
-          <option class="bg-white dark:bg-slate-900" value="Surveillance IDE">🩺 Surveillance IDE</option>
-          <option class="bg-white dark:bg-slate-900" value="Effets indésirables">⚠️ Effets indésirables</option>
-          <option class="bg-white dark:bg-slate-900" value="Antidote / Urgence">🚨 Antidotes & Urgences</option>
-          <option class="bg-white dark:bg-slate-900" value="Éducation">💬 Éducation patient</option>
-        </select>
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="fc-tag-filter" class="glass-inset bg-white/80 dark:bg-slate-900/90 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option class="bg-white dark:bg-slate-900" value="all">Tous les thèmes</option>
+            <option class="bg-white dark:bg-slate-900" value="Mécanisme">⚙️ Mécanismes d'action</option>
+            <option class="bg-white dark:bg-slate-900" value="DCI ↔ Classe">💊 DCI ↔ Classe</option>
+            <option class="bg-white dark:bg-slate-900" value="Surveillance IDE">🩺 Surveillance IDE</option>
+            <option class="bg-white dark:bg-slate-900" value="Effets indésirables">⚠️ Effets indésirables</option>
+            <option class="bg-white dark:bg-slate-900" value="Antidote / Urgence">🚨 Antidotes & Urgences</option>
+            <option class="bg-white dark:bg-slate-900" value="Éducation">💬 Éducation patient</option>
+          </select>
+          <select id="fc-diff-filter" class="glass-inset bg-white/80 dark:bg-slate-900/90 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option class="bg-white dark:bg-slate-900" value="0">Toutes difficultés</option>
+            <option class="bg-white dark:bg-slate-900" value="1">🟢 Facile (Bases & DCI)</option>
+            <option class="bg-white dark:bg-slate-900" value="2">🟡 Intermédiaire (Mécanismes)</option>
+            <option class="bg-white dark:bg-slate-900" value="3">🔴 Difficile (Surveillance & Urg.)</option>
+          </select>
+        </div>
         <button id="reset-all-progress" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-rose-500 transition-colors">Réinitialiser</button>
       </div>
 
@@ -240,16 +249,24 @@
 
     <!-- ONGLET 2 : QCM EXAM -->
     <section id="tab-qcm" class="tab-panel hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 glass-card rounded-2xl px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 glass-card rounded-2xl px-4 py-3">
         <div class="flex items-center gap-2">
           <button id="qcm-nav-prev" title="Question précédente" class="w-8 h-8 rounded-xl glass-inset flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-sm">←</button>
           <span id="qcm-progress-text" class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Question 1</span>
           <button id="qcm-nav-next" title="Question suivante" class="w-8 h-8 rounded-xl glass-inset flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-sm">→</button>
         </div>
-        <label class="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-          <input id="qcm-strict-toggle" type="checkbox" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-0" />
-          <span>Mode strict sans indice</span>
-        </label>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="qcm-diff-filter" class="glass-inset bg-white/80 dark:bg-slate-900/90 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none">
+            <option class="bg-white dark:bg-slate-900" value="0">Trié : Facile → Difficile</option>
+            <option class="bg-white dark:bg-slate-900" value="1">🟢 Facile uniquement</option>
+            <option class="bg-white dark:bg-slate-900" value="2">🟡 Intermédiaire</option>
+            <option class="bg-white dark:bg-slate-900" value="3">🔴 Difficile (Pièges)</option>
+          </select>
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="qcm-strict-toggle" type="checkbox" class="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-0" />
+            <span>Mode strict</span>
+          </label>
+        </div>
       </div>
       <div id="qcm-container"></div>
     </section>
@@ -270,32 +287,47 @@
 
     <!-- ONGLET 4 : CALCULS DE DOSES -->
     <section id="tab-doses" class="tab-panel hidden space-y-4">
-      <div class="glass-card rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-        Entraînement infini aux calculs de doses S3 (PSE héparine/insuline/nicardipine, débits gouttes/min, dilutions ATB & KCl).
+      <div class="flex flex-wrap items-center justify-between gap-2.5 glass-card rounded-2xl px-4 py-3">
+        <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">Calculs de doses S3 (PSE, débits, dilutions)</span>
+        <div id="dose-diff-bar" class="flex items-center gap-1.5">
+          <button data-dose-level="0" class="dose-diff-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all">Tous</button>
+          <button data-dose-level="1" class="dose-diff-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all">🟢 Facile</button>
+          <button data-dose-level="2" class="dose-diff-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all">🟡 Interm.</button>
+          <button data-dose-level="3" class="dose-diff-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all">🔴 Difficile</button>
+        </div>
       </div>
       <div id="doses-container"></div>
+    </section>
+
+    <!-- ONGLET 5 : SUIVI & PROGRESSION -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+      <div id="stats-container" class="space-y-4"></div>
     </section>
 
   </main>
 
   <!-- DOCK FLOTTANT LIQUID GLASS (iPhone / Mobile, style iOS 26) -->
-  <div class="md:hidden fixed bottom-0 inset-x-0 z-30 px-4 pb-safe-dock pointer-events-none">
-    <nav class="glass-dock rounded-3xl px-2 py-1.5 flex items-center justify-around max-w-md mx-auto pointer-events-auto">
-      <button data-tab="flashcards" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all">
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-safe-dock pointer-events-none">
+    <nav class="glass-dock rounded-3xl px-1.5 py-1.5 flex items-center justify-around max-w-md mx-auto pointer-events-auto">
+      <button data-tab="flashcards" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-        <span>Flashcards</span>
+        <span>Cartes</span>
       </button>
-      <button data-tab="qcm" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all">
+      <button data-tab="qcm" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span>QCM Exam</span>
+        <span>QCM</span>
       </button>
-      <button data-tab="fiches" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all">
+      <button data-tab="fiches" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-        <span>Fiches IDE</span>
+        <span>Fiches</span>
       </button>
-      <button data-tab="doses" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all">
+      <button data-tab="doses" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
         <span>Doses</span>
+      </button>
+      <button data-tab="stats" class="mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>Suivi</span>
       </button>
     </nav>
   </div>

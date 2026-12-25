@@ -1,4 +1,4 @@
-// PharmaS3 — Moteur d'application PWA (Mode Clair/Sombre + Liquid Glass)
+// PharmaS3 — Moteur d'application PWA (Liquid Glass, Difficulté, Suivi & Graphiques)
 (function () {
   "use strict";
 
@@ -6,6 +6,8 @@
   const STORAGE_QCM = "pharmas3_qcm_v1";
   const STORAGE_SESSION = "pharmas3_session_v1";
   const STORAGE_THEME = "pharmas3_theme_v1";
+  const STORAGE_HISTORY = "pharmas3_history_v1";
+  const STORAGE_DOSES = "pharmas3_doses_v1";
   const THRESHOLD = 3;
 
   const CHAPTERS = [
@@ -18,6 +20,12 @@
     { id: "antidiabetiques", label: "Antidiabétiques", short: "Diabète" },
     { id: "transversal", label: "Never Events & S1", short: "S1 / Sécu" }
   ];
+
+  const DIFF_META = {
+    1: { label: "Facile", dot: "🟢", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25" },
+    2: { label: "Intermédiaire", dot: "🟡", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25" },
+    3: { label: "Difficile", dot: "🔴", cls: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25" }
+  };
 
   const DATA = window.PHARMA_DATA || { flashcards: [], qcms: [], fiches: [] };
 
@@ -38,25 +46,31 @@
   let fcProgress = loadJSON(STORAGE_FC, {});
   let qcmProgress = loadJSON(STORAGE_QCM, {});
   let sessionCount = Number(loadJSON(STORAGE_SESSION, 0)) || 0;
+  let dailyHistory = loadJSON(STORAGE_HISTORY, {});
+  let doseStats = loadJSON(STORAGE_DOSES, { ok: 0, total: 0 });
 
   let activeTab = "flashcards";
   let activeChapter = "all";
   let fcTagFilter = "all";
+  let fcDiffFilter = 0;
   let currentCard = null;
   let cardRevealed = false;
   let recentIds = [];
 
   let qcmStrictMode = false;
+  let qcmDiffFilter = 0;
   let qcmIndex = 0;
   let qcmSelected = new Set();
   let qcmSubmitted = false;
 
   let ficheQuery = "";
   let fichesExpandAll = false;
+
+  let doseDiffFilter = 0;
   let currentDose = null;
   let doseAnswered = false;
-  let doseStats = { ok: 0, total: 0 };
 
+  // --- Utilitaires ---
   function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -77,11 +91,53 @@
     return fcProgress[id] || { status: "new", streak: 0 };
   }
 
-  function bumpSession() {
+  function getFlashcardLevel(c) {
+    if (c.level) return c.level;
+    if (c.tag === "DCI ↔ Classe" || c.tag === "Éducation") return 1;
+    if (c.tag === "Mécanisme" || c.tag === "Effets indésirables") return 2;
+    return 3; // Surveillance IDE, Antidote / Urgence
+  }
+
+  function getQcmLevel(q) {
+    if (q.level) return q.level;
+    if (q.options.length >= 5) return 3;
+    if (q.source === "TD Stabilisation" || q.source === "Mini-cas clinique") return 2;
+    return 1;
+  }
+
+  function diffBadge(level) {
+    const m = DIFF_META[level] || DIFF_META[2];
+    return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${m.cls}">${m.dot} ${m.label}</span>`;
+  }
+
+  function todayKey(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() - offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function recordActivity() {
     sessionCount += 1;
     saveJSON(STORAGE_SESSION, sessionCount);
     const el = document.getElementById("session-count");
     if (el) el.textContent = String(sessionCount);
+
+    const k = todayKey(0);
+    dailyHistory[k] = (dailyHistory[k] || 0) + 1;
+    saveJSON(STORAGE_HISTORY, dailyHistory);
+  }
+
+  function computeDayStreak() {
+    let streak = 0;
+    let offset = dailyHistory[todayKey(0)] > 0 ? 0 : 1;
+    while (dailyHistory[todayKey(offset)] > 0) {
+      streak++;
+      offset++;
+    }
+    return streak;
   }
 
   // --- Thème Clair / Sombre ---
@@ -135,13 +191,13 @@
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       const isCurrent = btn.dataset.tab === tab;
       if (btn.classList.contains("nav-btn")) {
-        btn.className = `nav-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all ${
+        btn.className = `nav-btn px-3 py-1.5 rounded-xl text-sm font-semibold transition-all ${
           isCurrent
             ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm"
             : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
         }`;
       } else {
-        btn.className = `mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[11px] font-semibold transition-all ${
+        btn.className = `mobile-nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl gap-0.5 text-[10px] font-semibold transition-all ${
           isCurrent
             ? "bg-indigo-600/15 dark:bg-indigo-400/20 text-indigo-600 dark:text-indigo-300"
             : "text-slate-500 dark:text-slate-400"
@@ -149,7 +205,7 @@
       }
     });
     const chapterWrap = document.getElementById("chapter-bar-wrap");
-    if (chapterWrap) chapterWrap.classList.toggle("hidden", tab === "doses");
+    if (chapterWrap) chapterWrap.classList.toggle("hidden", tab === "doses" || tab === "stats");
     renderActiveTab();
   }
 
@@ -158,6 +214,7 @@
     else if (activeTab === "qcm") renderQcmView();
     else if (activeTab === "fiches") renderFichesView();
     else if (activeTab === "doses") renderDosesView();
+    else if (activeTab === "stats") renderStatsView();
   }
 
   // =========================================================================
@@ -167,6 +224,7 @@
     return DATA.flashcards.filter((c) => {
       if (activeChapter !== "all" && c.chapter !== activeChapter) return false;
       if (fcTagFilter !== "all" && c.tag !== fcTagFilter) return false;
+      if (fcDiffFilter > 0 && getFlashcardLevel(c) !== fcDiffFilter) return false;
       return true;
     });
   }
@@ -232,6 +290,7 @@
 
     const st = getCardState(currentCard.id);
     const ch = getChapterMeta(currentCard.chapter);
+    const lvl = getFlashcardLevel(currentCard);
     const statusBadge =
       st.status === "learned"
         ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Appris · ${st.streak}/${THRESHOLD}</span>`
@@ -255,9 +314,10 @@
     container.innerHTML = `
       <div class="glass-card rounded-3xl p-5 sm:p-7 animate-card-in space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
-            <span class="px-2.5 py-1 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(currentCard.tag)}</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(currentCard.tag)}</span>
+            ${diffBadge(lvl)}
           </div>
           ${statusBadge}
         </div>
@@ -330,17 +390,23 @@
     }
     fcProgress[currentCard.id] = next;
     saveJSON(STORAGE_FC, fcProgress);
-    bumpSession();
+    recordActivity();
     currentCard = pickNextFlashcard();
     cardRevealed = false;
     renderFlashcardsView();
   }
 
   // =========================================================================
-  // ONGLET 2 : QCM CONDITIONS EXAM
+  // ONGLET 2 : QCM CONDITIONS EXAM (Triés par difficulté croissante)
   // =========================================================================
   function getFilteredQcms() {
-    return DATA.qcms.filter((q) => activeChapter === "all" || q.chapter === activeChapter);
+    return DATA.qcms
+      .filter((q) => {
+        if (activeChapter !== "all" && q.chapter !== activeChapter) return false;
+        if (qcmDiffFilter > 0 && getQcmLevel(q) !== qcmDiffFilter) return false;
+        return true;
+      })
+      .sort((a, b) => getQcmLevel(a) - getQcmLevel(b));
   }
 
   function renderQcmView() {
@@ -349,7 +415,7 @@
     const counterEl = document.getElementById("qcm-progress-text");
 
     if (!list.length) {
-      container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400">Aucun QCM dans ce chapitre.</div>`;
+      container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-slate-500 dark:text-slate-400">Aucun QCM pour ce filtre.</div>`;
       if (counterEl) counterEl.textContent = "0 / 0";
       return;
     }
@@ -357,11 +423,12 @@
     if (qcmIndex >= list.length) qcmIndex = 0;
     const q = list[qcmIndex];
     const ch = getChapterMeta(q.chapter);
+    const lvl = getQcmLevel(q);
     const correctLetters = q.options.filter((o) => o.correct).map((o) => o.letter);
     const passedCount = list.filter((item) => qcmProgress[item.id] === true).length;
 
     if (counterEl) {
-      counterEl.textContent = `Question ${qcmIndex + 1} / ${list.length} · Validés : ${passedCount}/${list.length}`;
+      counterEl.textContent = `Q${qcmIndex + 1}/${list.length} · Validés ${passedCount}/${list.length}`;
     }
 
     const isAllCorrect =
@@ -417,14 +484,15 @@
     container.innerHTML = `
       <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-5 animate-card-in">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
-            <span class="px-2.5 py-1 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(q.source)}</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25">${esc(ch.short)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium glass-inset text-slate-600 dark:text-slate-300">${esc(q.source)}</span>
+            ${diffBadge(lvl)}
           </div>
           ${
             !qcmStrictMode
-              ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25">${correctLetters.length} bonne${correctLetters.length > 1 ? "s" : ""} réponse${correctLetters.length > 1 ? "s" : ""}</span>`
-              : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25">Mode strict</span>`
+              ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25">${correctLetters.length} bonne${correctLetters.length > 1 ? "s" : ""} réponse${correctLetters.length > 1 ? "s" : ""}</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25">Mode strict</span>`
           }
         </div>
 
@@ -498,7 +566,7 @@
           correctLetters.every((l) => qcmSelected.has(l));
         qcmProgress[q.id] = ok;
         saveJSON(STORAGE_QCM, qcmProgress);
-        bumpSession();
+        recordActivity();
         renderQcmView();
       });
     }
@@ -550,6 +618,8 @@
       return;
     }
 
+    const openAttr = fichesExpandAll || Boolean(q) ? "open" : "";
+
     container.innerHTML = filtered
       .map((f) => {
         const ch = getChapterMeta(f.chapter);
@@ -566,7 +636,6 @@
           )
           .join("");
 
-        const openAttr = fichesExpandAll || Boolean(q) ? "open" : "";
         const sectionsHtml = f.sections
           .map(
             (s) => `
@@ -607,11 +676,25 @@
   }
 
   // =========================================================================
-  // ONGLET 4 : CALCULS DE DOSES
+  // ONGLET 4 : CALCULS DE DOSES (Avec niveaux de difficulté)
   // =========================================================================
+  function updateDoseDiffPills() {
+    document.querySelectorAll(".dose-diff-btn").forEach((btn) => {
+      const lvl = Number(btn.dataset.doseLevel);
+      const active = lvl === doseDiffFilter;
+      btn.className = `dose-diff-btn px-2.5 py-1 rounded-full text-xs font-semibold transition-all ${
+        active
+          ? "bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm"
+          : "glass-inset text-slate-600 dark:text-slate-300"
+      }`;
+    });
+  }
+
   function renderDosesView() {
+    updateDoseDiffPills();
     if (!currentDose && window.PHARMA_DOSES) {
-      currentDose = window.PHARMA_DOSES.generate();
+      currentDose = window.PHARMA_DOSES.generate(doseDiffFilter);
+      doseAnswered = false;
     }
     const container = document.getElementById("doses-container");
     if (!currentDose) return;
@@ -619,8 +702,11 @@
     container.innerHTML = `
       <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-5 animate-card-in">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">${esc(currentDose.category)}</span>
-          <span class="text-xs text-slate-500 dark:text-slate-400">Score session : <strong class="text-slate-900 dark:text-white">${doseStats.ok} / ${doseStats.total}</strong></span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">${esc(currentDose.category)}</span>
+            ${diffBadge(currentDose.level || 2)}
+          </div>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Réussite : <strong class="text-slate-900 dark:text-white">${doseStats.ok} / ${doseStats.total}</strong></span>
         </div>
 
         <div class="space-y-2">
@@ -663,7 +749,8 @@
       const ok = Math.abs(val - currentDose.answer) <= currentDose.tolerance;
       doseStats.total += 1;
       if (ok) doseStats.ok += 1;
-      bumpSession();
+      saveJSON(STORAGE_DOSES, doseStats);
+      recordActivity();
 
       fb.classList.remove("hidden");
       fb.innerHTML = `
@@ -700,12 +787,283 @@
       if (e.key === "Enter") checkDose();
     });
     newBtn.addEventListener("click", () => {
-      currentDose = window.PHARMA_DOSES.generate();
+      currentDose = window.PHARMA_DOSES.generate(doseDiffFilter);
       doseAnswered = false;
       renderDosesView();
     });
   }
 
+  // =========================================================================
+  // ONGLET 5 : SUIVI & PROGRESSION (Graphiques SVG, 7 jours, Chapitres, Difficultés)
+  // =========================================================================
+  function renderStatsView() {
+    const container = document.getElementById("stats-container");
+    if (!container) return;
+
+    const totalFc = DATA.flashcards.length;
+    let fcLearned = 0, fcLearning = 0;
+    DATA.flashcards.forEach((c) => {
+      const st = getCardState(c.id).status;
+      if (st === "learned") fcLearned++;
+      else if (st === "learning") fcLearning++;
+    });
+
+    const totalQcm = DATA.qcms.length;
+    const qcmPassed = DATA.qcms.filter((q) => qcmProgress[q.id] === true).length;
+    const qcmFailedList = DATA.qcms.filter((q) => qcmProgress[q.id] === false);
+    const qcmAttempted = qcmPassed + qcmFailedList.length;
+    const qcmRate = qcmAttempted ? Math.round((qcmPassed / qcmAttempted) * 100) : 0;
+
+    const doseRate = doseStats.total ? Math.round((doseStats.ok / doseStats.total) * 100) : 0;
+    const globalTotal = totalFc + totalQcm;
+    const globalDone = fcLearned + qcmPassed;
+    const globalPct = globalTotal ? Math.round((globalDone / globalTotal) * 100) : 0;
+    const dayStreak = computeDayStreak();
+
+    // SVG Donut Ring
+    const radius = 52;
+    const circ = 2 * Math.PI * radius;
+    const dashOffset = circ * (1 - globalPct / 100);
+
+    // 7-day Activity Bar Chart
+    const dayNames = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const k = todayKey(i);
+      last7.push({
+        label: i === 0 ? "Auj." : dayNames[d.getDay()],
+        count: dailyHistory[k] || 0,
+        isToday: i === 0
+      });
+    }
+    const maxAct = Math.max(5, ...last7.map((x) => x.count));
+    const activityBarsHtml = last7
+      .map((d) => {
+        const hPct = Math.max(6, Math.round((d.count / maxAct) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1.5">
+            <span class="text-[11px] font-bold tabular-nums ${d.count > 0 ? "text-indigo-600 dark:text-indigo-300" : "text-slate-400"}">${d.count}</span>
+            <div class="w-full max-w-[34px] h-28 glass-inset rounded-xl flex items-end p-1 overflow-hidden">
+              <div class="w-full rounded-lg transition-all duration-500 ${
+                d.isToday
+                  ? "bg-gradient-to-t from-indigo-600 to-sky-400"
+                  : d.count > 0
+                  ? "bg-indigo-500/75 dark:bg-indigo-400/70"
+                  : "bg-slate-300/40 dark:bg-white/10"
+              }" style="height: ${hPct}%"></div>
+            </div>
+            <span class="text-[11px] font-medium ${d.isToday ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400"}">${d.label}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Mastery by Chapter (stacked horizontal bars)
+    const chapterRowsHtml = CHAPTERS.filter((c) => c.id !== "all")
+      .map((ch) => {
+        const chFc = DATA.flashcards.filter((c) => c.chapter === ch.id);
+        const chQcm = DATA.qcms.filter((q) => q.chapter === ch.id);
+        const learned = chFc.filter((c) => getCardState(c.id).status === "learned").length;
+        const learning = chFc.filter((c) => getCardState(c.id).status === "learning").length;
+        const qPassed = chQcm.filter((q) => qcmProgress[q.id] === true).length;
+        const pctLearned = chFc.length ? Math.round((learned / chFc.length) * 100) : 0;
+        const pctLearning = chFc.length ? Math.round((learning / chFc.length) * 100) : 0;
+
+        return `
+          <div class="glass-inset rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold text-sm text-slate-900 dark:text-white truncate">${esc(ch.label)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 font-semibold shrink-0">${qPassed}/${chQcm.length} QCM</span>
+              </div>
+              <button data-jump-chapter="${ch.id}" class="jump-chapter-btn text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">Réviser →</button>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden flex">
+              <div class="bg-emerald-500 h-full transition-all duration-500" style="width:${pctLearned}%"></div>
+              <div class="bg-amber-400 h-full transition-all duration-500" style="width:${pctLearning}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>${learned} apprises · ${learning} en cours · ${chFc.length - learned - learning} nouvelles</span>
+              <span class="font-bold text-slate-700 dark:text-slate-200">${pctLearned}%</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Mastery by Difficulty
+    const diffRowsHtml = [1, 2, 3]
+      .map((lvl) => {
+        const m = DIFF_META[lvl];
+        const fcs = DATA.flashcards.filter((c) => getFlashcardLevel(c) === lvl);
+        const qcms = DATA.qcms.filter((q) => getQcmLevel(q) === lvl);
+        const done = fcs.filter((c) => getCardState(c.id).status === "learned").length + qcms.filter((q) => qcmProgress[q.id] === true).length;
+        const tot = fcs.length + qcms.length;
+        const pct = tot ? Math.round((done / tot) * 100) : 0;
+        const barColor = lvl === 1 ? "bg-emerald-500" : lvl === 2 ? "bg-amber-400" : "bg-rose-500";
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="font-semibold text-slate-800 dark:text-slate-100">${m.dot} ${m.label}</span>
+              <span class="text-slate-500 dark:text-slate-400 tabular-nums"><strong class="text-slate-900 dark:text-white">${done}/${tot}</strong> (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+              <div class="${barColor} h-full rounded-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Weak spots (failed QCMs)
+    const weakHtml = qcmFailedList.length
+      ? qcmFailedList
+          .slice(0, 6)
+          .map((q) => {
+            const ch = getChapterMeta(q.chapter);
+            return `
+              <button data-retry-qcm="${q.id}" data-retry-chapter="${q.chapter}" class="retry-qcm-btn w-full text-left glass-inset rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 hover:scale-[1.005] transition-all">
+                <div class="min-w-0">
+                  <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">${esc(ch.short)} · QCM à revoir</span>
+                  <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 truncate font-medium">${esc(q.question)}</p>
+                </div>
+                <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">Refaire →</span>
+              </button>
+            `;
+          })
+          .join("")
+      : `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Aucun QCM raté pour l'instant — continue comme ça !</p>`;
+
+    container.innerHTML = `
+      <!-- HERO : Donut global + 4 KPIs -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-5 glass-card rounded-3xl p-5 flex items-center gap-5">
+          <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+            <svg class="w-32 h-32 -rotate-90" viewBox="0 0 128 128">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              <circle cx="64" cy="64" r="${radius}" fill="none" stroke="currentColor" class="text-slate-200/80 dark:text-white/10" stroke-width="11"/>
+              <circle cx="64" cy="64" r="${radius}" fill="none" stroke="url(#ringGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}" style="transition: stroke-dashoffset 0.6s ease"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">${globalPct}%</span>
+              <span class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Maîtrise</span>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Progression UE 2.11</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-snug"><strong>${globalDone}</strong> éléments validés sur <strong>${globalTotal}</strong> (Flashcards + QCM).</p>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold">
+              🔥 Série : ${dayStreak} jour${dayStreak > 1 ? "s" : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-7 grid grid-cols-2 gap-3">
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Flashcards apprises</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">${fcLearned}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">/ ${totalFc} (${fcLearning} en cours)</span>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">QCM Conditions Exam</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${qcmPassed}/${totalQcm}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">${qcmAttempted ? `(${qcmRate}% réussite)` : "(non tenté)"}</span>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Calculs de doses</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-sky-600 dark:text-sky-400 tabular-nums">${doseStats.ok}/${doseStats.total}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">${doseStats.total ? `(${doseRate}%)` : "(à tester)"}</span>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Activité aujourd'hui</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-violet-600 dark:text-violet-400 tabular-nums">${dailyHistory[todayKey(0)] || 0}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">exercices faits</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRAPHIQUES : 7 derniers jours + Par difficulté -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">📊 Activité des 7 derniers jours</h3>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Exercices / jour</span>
+          </div>
+          <div class="flex items-end justify-between gap-2 pt-2">${activityBarsHtml}</div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">🎯 Maîtrise par difficulté</h3>
+          <div class="space-y-3.5 pt-1">${diffRowsHtml}</div>
+        </div>
+      </div>
+
+      <!-- MAÎTRISE PAR CHAPITRE -->
+      <div class="glass-card rounded-3xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">📚 Progression par chapitre</h3>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Appris</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>En cours</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${chapterRowsHtml}</div>
+      </div>
+
+      <!-- POINTS FAIBLES À RETRAVAILLER -->
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">⚡ QCM à retravailler en priorité (${qcmFailedList.length})</h3>
+        <div class="space-y-2">${weakHtml}</div>
+      </div>
+    `;
+
+    container.querySelectorAll(".jump-chapter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeChapter = btn.dataset.jumpChapter;
+        recentIds = [];
+        currentCard = null;
+        cardRevealed = false;
+        renderChapterBar();
+        switchTab("flashcards");
+      });
+    });
+
+    container.querySelectorAll(".retry-qcm-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.retryQcm;
+        activeChapter = btn.dataset.retryChapter;
+        qcmDiffFilter = 0;
+        const diffSel = document.getElementById("qcm-diff-filter");
+        if (diffSel) diffSel.value = "0";
+        renderChapterBar();
+        const list = getFilteredQcms();
+        const idx = list.findIndex((x) => x.id === targetId);
+        qcmIndex = idx >= 0 ? idx : 0;
+        qcmSelected.clear();
+        qcmSubmitted = false;
+        switchTab("qcm");
+      });
+    });
+  }
+
+  // =========================================================================
+  // INITIALISATION
+  // =========================================================================
   function init() {
     document.getElementById("session-count").textContent = String(sessionCount);
 
@@ -736,19 +1094,33 @@
       });
     }
 
+    const fcDiffSelect = document.getElementById("fc-diff-filter");
+    if (fcDiffSelect) {
+      fcDiffSelect.addEventListener("change", (e) => {
+        fcDiffFilter = Number(e.target.value) || 0;
+        recentIds = [];
+        currentCard = null;
+        cardRevealed = false;
+        renderFlashcardsView();
+      });
+    }
+
+    const qcmDiffSelect = document.getElementById("qcm-diff-filter");
+    if (qcmDiffSelect) {
+      qcmDiffSelect.addEventListener("change", (e) => {
+        qcmDiffFilter = Number(e.target.value) || 0;
+        qcmIndex = 0;
+        qcmSelected.clear();
+        qcmSubmitted = false;
+        renderQcmView();
+      });
+    }
+
     const strictToggle = document.getElementById("qcm-strict-toggle");
     if (strictToggle) {
       strictToggle.addEventListener("change", (e) => {
         qcmStrictMode = e.target.checked;
         renderQcmView();
-      });
-    }
-
-    const ficheSearch = document.getElementById("fiche-search");
-    if (ficheSearch) {
-      ficheSearch.addEventListener("input", (e) => {
-        ficheQuery = e.target.value;
-        renderFichesView();
       });
     }
 
@@ -775,6 +1147,14 @@
       });
     }
 
+    const ficheSearch = document.getElementById("fiche-search");
+    if (ficheSearch) {
+      ficheSearch.addEventListener("input", (e) => {
+        ficheQuery = e.target.value;
+        renderFichesView();
+      });
+    }
+
     const expandAllBtn = document.getElementById("fiches-expand-btn");
     if (expandAllBtn) {
       expandAllBtn.addEventListener("click", () => {
@@ -784,12 +1164,23 @@
       });
     }
 
+    document.querySelectorAll(".dose-diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        doseDiffFilter = Number(btn.dataset.doseLevel) || 0;
+        currentDose = window.PHARMA_DOSES.generate(doseDiffFilter);
+        doseAnswered = false;
+        renderDosesView();
+      });
+    });
+
     const resetAllBtn = document.getElementById("reset-all-progress");
     if (resetAllBtn) {
       resetAllBtn.addEventListener("click", () => {
-        if (!confirm("Réinitialiser toute ta progression (Flashcards et QCM) ?")) return;
+        if (!confirm("Réinitialiser toute ta progression (Flashcards, QCM, Doses et historique) ?")) return;
         fcProgress = {};
         qcmProgress = {};
+        dailyHistory = {};
+        doseStats = { ok: 0, total: 0 };
         sessionCount = 0;
         recentIds = [];
         currentCard = null;
@@ -798,6 +1189,8 @@
         qcmSubmitted = false;
         saveJSON(STORAGE_FC, {});
         saveJSON(STORAGE_QCM, {});
+        saveJSON(STORAGE_HISTORY, {});
+        saveJSON(STORAGE_DOSES, { ok: 0, total: 0 });
         saveJSON(STORAGE_SESSION, 0);
         document.getElementById("session-count").textContent = "0";
         renderActiveTab();
