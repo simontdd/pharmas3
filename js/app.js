@@ -123,6 +123,10 @@
     return `${y}-${m}-${day}`;
   }
 
+  function triggerSyncPush() {
+    if (window.PHARMA_SYNC) window.PHARMA_SYNC.schedulePush();
+  }
+
   function recordActivity() {
     sessionCount += 1;
     saveJSON(STORAGE_SESSION, sessionCount);
@@ -132,6 +136,7 @@
     const k = todayKey(0);
     dailyHistory[k] = (dailyHistory[k] || 0) + 1;
     saveJSON(STORAGE_HISTORY, dailyHistory);
+    triggerSyncPush();
   }
 
   function computeDayStreak() {
@@ -950,6 +955,7 @@
       dateInput.addEventListener("change", (e) => {
         examDate = e.target.value;
         saveJSON(STORAGE_EXAM_DATE, examDate);
+        triggerSyncPush();
         renderExamView();
       });
     }
@@ -958,6 +964,7 @@
       cb.addEventListener("change", (e) => {
         examChecklist[e.target.dataset.milestone] = e.target.checked;
         saveJSON(STORAGE_CHECKLIST, examChecklist);
+        triggerSyncPush();
         renderExamView();
       });
     });
@@ -1363,7 +1370,161 @@
         saveJSON(STORAGE_DOSES, { ok: 0, total: 0 });
         saveJSON(STORAGE_SESSION, 0);
         document.getElementById("session-count").textContent = "0";
+        if (window.PHARMA_SYNC) window.PHARMA_SYNC.pushNow();
         renderActiveTab();
+      });
+    }
+
+    // --- Modale & Moteur de Synchronisation Cloud (Supabase) ---
+    const syncModal = document.getElementById("sync-modal");
+    const syncOpenBtn = document.getElementById("sync-open-btn");
+    const syncCloseBtn = document.getElementById("sync-close-btn");
+    const syncDot = document.getElementById("sync-dot");
+    const syncBtnLabel = document.getElementById("sync-btn-label");
+    const syncLoggedIn = document.getElementById("sync-logged-in");
+    const syncAuthForm = document.getElementById("sync-auth-form");
+    const syncEmailEl = document.getElementById("sync-email");
+    const syncPassEl = document.getElementById("sync-password");
+    const syncMsgEl = document.getElementById("sync-msg");
+    const syncSubmitBtn = document.getElementById("sync-submit-btn");
+    const syncModeLogin = document.getElementById("sync-mode-login");
+    const syncModeSignup = document.getElementById("sync-mode-signup");
+    const syncUserEmail = document.getElementById("sync-user-email");
+    const syncStatusDetail = document.getElementById("sync-status-detail");
+    const syncNowBtn = document.getElementById("sync-now-btn");
+    const syncLogoutBtn = document.getElementById("sync-logout-btn");
+    let syncAuthMode = "login";
+
+    function showSyncMsg(text, isError) {
+      if (!syncMsgEl) return;
+      syncMsgEl.textContent = text;
+      syncMsgEl.className = `text-xs font-medium rounded-xl px-3 py-2 ${
+        isError
+          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
+          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+      }`;
+      syncMsgEl.classList.remove("hidden");
+    }
+
+    function setSyncMode(mode) {
+      syncAuthMode = mode;
+      const isLogin = mode === "login";
+      if (syncModeLogin) {
+        syncModeLogin.className = `py-2 rounded-xl text-xs font-semibold transition-all ${
+          isLogin ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-300"
+        }`;
+      }
+      if (syncModeSignup) {
+        syncModeSignup.className = `py-2 rounded-xl text-xs font-semibold transition-all ${
+          !isLogin ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-300"
+        }`;
+      }
+      if (syncSubmitBtn) {
+        syncSubmitBtn.textContent = isLogin ? "Se connecter & synchroniser" : "Créer mon compte cloud";
+      }
+      if (syncMsgEl) syncMsgEl.classList.add("hidden");
+    }
+
+    if (syncModeLogin) syncModeLogin.addEventListener("click", () => setSyncMode("login"));
+    if (syncModeSignup) syncModeSignup.addEventListener("click", () => setSyncMode("signup"));
+
+    if (syncOpenBtn && syncModal) {
+      syncOpenBtn.addEventListener("click", () => syncModal.classList.remove("hidden"));
+    }
+    if (syncCloseBtn && syncModal) {
+      syncCloseBtn.addEventListener("click", () => syncModal.classList.add("hidden"));
+    }
+    if (syncModal) {
+      syncModal.addEventListener("click", (e) => {
+        if (e.target === syncModal) syncModal.classList.add("hidden");
+      });
+    }
+
+    if (syncAuthForm) {
+      syncAuthForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!window.PHARMA_SYNC) return;
+        const email = syncEmailEl.value.trim();
+        const pass = syncPassEl.value;
+        syncSubmitBtn.disabled = true;
+        syncSubmitBtn.textContent = "Connexion…";
+        const res =
+          syncAuthMode === "login"
+            ? await window.PHARMA_SYNC.signIn(email, pass)
+            : await window.PHARMA_SYNC.signUp(email, pass);
+        syncSubmitBtn.disabled = false;
+        setSyncMode(syncAuthMode);
+        if (res.error) {
+          showSyncMsg(res.error, true);
+        } else if (res.needsConfirm) {
+          showSyncMsg("Compte créé ! Vérifie ta boîte mail pour confirmer, puis connecte-toi.", false);
+        } else {
+          syncPassEl.value = "";
+          if (syncMsgEl) syncMsgEl.classList.add("hidden");
+        }
+      });
+    }
+
+    if (syncNowBtn) {
+      syncNowBtn.addEventListener("click", () => {
+        if (window.PHARMA_SYNC) window.PHARMA_SYNC.pullAndMerge();
+      });
+    }
+    if (syncLogoutBtn) {
+      syncLogoutBtn.addEventListener("click", () => {
+        if (window.PHARMA_SYNC) window.PHARMA_SYNC.signOut();
+      });
+    }
+
+    if (window.PHARMA_SYNC) {
+      window.PHARMA_SYNC.start({
+        getLocalState: () => ({
+          fc_progress: fcProgress,
+          qcm_progress: qcmProgress,
+          daily_history: dailyHistory,
+          dose_stats: doseStats,
+          exam_date: examDate,
+          exam_checklist: examChecklist
+        }),
+        applyMergedState: (merged) => {
+          fcProgress = merged.fc_progress || {};
+          qcmProgress = merged.qcm_progress || {};
+          dailyHistory = merged.daily_history || {};
+          doseStats = merged.dose_stats || { ok: 0, total: 0 };
+          examDate = merged.exam_date || "";
+          examChecklist = merged.exam_checklist || {};
+          saveJSON(STORAGE_FC, fcProgress);
+          saveJSON(STORAGE_QCM, qcmProgress);
+          saveJSON(STORAGE_HISTORY, dailyHistory);
+          saveJSON(STORAGE_DOSES, doseStats);
+          saveJSON(STORAGE_EXAM_DATE, examDate);
+          saveJSON(STORAGE_CHECKLIST, examChecklist);
+          renderActiveTab();
+        },
+        onStatusChange: (state, user, detail) => {
+          if (syncLoggedIn && syncAuthForm) {
+            const isConnected = Boolean(user);
+            syncLoggedIn.classList.toggle("hidden", !isConnected);
+            syncAuthForm.classList.toggle("hidden", isConnected);
+            if (isConnected && syncUserEmail) syncUserEmail.textContent = user.email || "";
+          }
+          if (syncStatusDetail && detail) syncStatusDetail.textContent = detail;
+          if (syncDot && syncBtnLabel) {
+            if (state === "synced") {
+              syncDot.className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]";
+              syncBtnLabel.textContent = "Synchro";
+            } else if (state === "syncing") {
+              syncDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+              syncBtnLabel.textContent = "Sync…";
+            } else if (state === "offline") {
+              syncDot.className = "w-2 h-2 rounded-full bg-amber-500";
+              syncBtnLabel.textContent = "Hors-ligne";
+            } else {
+              syncDot.className = "w-2 h-2 rounded-full bg-slate-400";
+              syncBtnLabel.textContent = "Sync";
+            }
+          }
+        }
       });
     }
 

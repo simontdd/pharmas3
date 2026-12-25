@@ -1,4 +1,4 @@
-const CACHE_NAME = "pharmas3-v6";
+const CACHE_NAME = "pharmas3-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,8 +11,9 @@ const ASSETS = [
   "./js/data/psychotropes.js",
   "./js/data/antidiabetiques.js",
   "./js/data/transversal.js",
-  "./js/doses.js?v=6",
-  "./js/app.js?v=6"
+  "./js/doses.js?v=7",
+  "./js/sync.js?v=7",
+  "./js/app.js?v=7"
 ];
 
 self.addEventListener("install", (event) => {
