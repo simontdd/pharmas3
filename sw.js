@@ -1,4 +1,4 @@
-const CACHE_NAME = "pharmas3-v5";
+const CACHE_NAME = "pharmas3-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,8 +11,8 @@ const ASSETS = [
   "./js/data/psychotropes.js",
   "./js/data/antidiabetiques.js",
   "./js/data/transversal.js",
-  "./js/doses.js",
-  "./js/app.js"
+  "./js/doses.js?v=6",
+  "./js/app.js?v=6"
 ];
 
 self.addEventListener("install", (event) => {
@@ -29,20 +29,18 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Network-first : toujours la dernière version en ligne, fallback cache si hors-ligne
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === "basic") {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
