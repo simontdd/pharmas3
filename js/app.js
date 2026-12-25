@@ -8,6 +8,8 @@
   const STORAGE_THEME = "pharmas3_theme_v1";
   const STORAGE_HISTORY = "pharmas3_history_v1";
   const STORAGE_DOSES = "pharmas3_doses_v1";
+  const STORAGE_EXAM_DATE = "pharmas3_examdate_v1";
+  const STORAGE_CHECKLIST = "pharmas3_checklist_v1";
   const THRESHOLD = 3;
 
   const CHAPTERS = [
@@ -48,6 +50,8 @@
   let sessionCount = Number(loadJSON(STORAGE_SESSION, 0)) || 0;
   let dailyHistory = loadJSON(STORAGE_HISTORY, {});
   let doseStats = loadJSON(STORAGE_DOSES, { ok: 0, total: 0 });
+  let examDate = loadJSON(STORAGE_EXAM_DATE, "");
+  let examChecklist = loadJSON(STORAGE_CHECKLIST, {});
 
   let activeTab = "flashcards";
   let activeChapter = "all";
@@ -205,7 +209,7 @@
       }
     });
     const chapterWrap = document.getElementById("chapter-bar-wrap");
-    if (chapterWrap) chapterWrap.classList.toggle("hidden", tab === "doses" || tab === "stats");
+    if (chapterWrap) chapterWrap.classList.toggle("hidden", tab === "doses" || tab === "stats" || tab === "exam");
     renderActiveTab();
   }
 
@@ -214,6 +218,7 @@
     else if (activeTab === "qcm") renderQcmView();
     else if (activeTab === "fiches") renderFichesView();
     else if (activeTab === "doses") renderDosesView();
+    else if (activeTab === "exam") renderExamView();
     else if (activeTab === "stats") renderStatsView();
   }
 
@@ -794,7 +799,172 @@
   }
 
   // =========================================================================
-  // ONGLET 5 : SUIVI & PROGRESSION (Graphiques SVG, 7 jours, Chapitres, Difficultés)
+  // ONGLET 5 : DÉROULEMENT DE L'ÉVALUATION & ÉCHÉANCES
+  // =========================================================================
+  const EXAM_MILESTONES = [
+    { id: "m_asthme", title: "Asthme & BPCO", sub: "TD 1h · CSI, β2-mimétiques, anticholinergiques, dispositifs" },
+    { id: "m_atb", title: "Antibiotiques (S3C5)", sub: "CM 2h + TD 2h · Paroi, ribosome, ADN, folates, incompatibilités" },
+    { id: "m_hem", title: "Médicaments de l'hémostase (S3C3)", sub: "TD 2h30 · AAP, HNF/HBPM, TIH, AVK (INR), AOD, fibrinolytiques" },
+    { id: "m_hta", title: "Antihypertenseurs / HTA (S3C4)", sub: "CM 2h + TD 2h30 · SRAA, IC, thiazidiques, β-bloquants, RHD" },
+    { id: "m_diab", title: "Antidiabétiques (S3C8)", sub: "CM 2h + TD 2h · Insulines, metformine/PCI, sulfamides, GLP-1/SGLT2" },
+    { id: "m_psy", title: "Psychotropes & apparentés (S3C7)", sub: "CM 2h + TD 2h · BZD/HAMAC, neuroleptiques/SMN, ISRS, Lithium" },
+    { id: "m_s1", title: "Rappels UE 2.11 S1 (10 % de l'épreuve)", sub: "Pharmacodynamie, ADME/CYP450, corticoïdes & Never Events 2024" },
+    { id: "m_doses", title: "Calculs de doses complexes", sub: "SAP/PSE (héparine, insuline, nicardipine), débits gtt/min, KCl" },
+    { id: "m_quizzbox", title: "Séance rappel QuizzBox (Décembre)", sub: "1h · Prise en main du boîtier & modalités d'évaluation" },
+    { id: "m_testmoz", title: "Tests officiels Testmoz (S3 + S1)", sub: "Entraînement en conditions réelles (tout ou rien)" }
+  ];
+
+  function renderExamView() {
+    const container = document.getElementById("exam-container");
+    if (!container) return;
+
+    const remainingFc = DATA.flashcards.filter((c) => getCardState(c.id).status !== "learned").length;
+    const remainingQcm = DATA.qcms.filter((q) => qcmProgress[q.id] !== true).length;
+    const remainingTotal = remainingFc + remainingQcm;
+
+    let countdownHtml = `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Choisis la date de ton partiel ci-dessus pour calculer automatiquement ton compte à rebours et ton rythme de révision quotidien.</p>`;
+    if (examDate) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(examDate + "T00:00:00");
+      const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+      if (diffDays > 0) {
+        const perDay = Math.max(1, Math.ceil(remainingTotal / diffDays));
+        countdownHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">J − ${diffDays}</span>
+              <span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">avant l'évaluation</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 font-semibold">
+              Objectif conseillé : ~${perDay} élément${perDay > 1 ? "s" : ""}/jour (${remainingTotal} restants)
+            </div>
+          </div>
+        `;
+      } else if (diffDays === 0) {
+        countdownHtml = `<div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-200 font-bold text-sm">🎯 C'est le Jour J — Bon courage pour ton épreuve UE 2.11 S3 !</div>`;
+      } else {
+        countdownHtml = `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Épreuve passée depuis ${Math.abs(diffDays)} jour${Math.abs(diffDays) > 1 ? "s" : ""}. Tu peux changer la date pour la session suivante.</p>`;
+      }
+    }
+
+    const doneCount = EXAM_MILESTONES.filter((m) => examChecklist[m.id]).length;
+    const checklistHtml = EXAM_MILESTONES.map((m) => {
+      const checked = Boolean(examChecklist[m.id]);
+      return `
+        <label class="flex items-start gap-3 glass-inset rounded-2xl p-3.5 cursor-pointer select-none transition-all ${checked ? "opacity-70" : ""}">
+          <input type="checkbox" data-milestone="${m.id}" ${checked ? "checked" : ""} class="milestone-cb mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-0 shrink-0" />
+          <div class="min-w-0">
+            <p class="text-sm font-semibold ${checked ? "line-through text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}">${esc(m.title)}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5">${esc(m.sub)}</p>
+          </div>
+        </label>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <!-- COMPTE À REBOURS PERSONNALISABLE -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">📅 Échéance de l'évaluation UE 2.11 S3</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">IFSI Mulhouse · Universitarisation IFSI d'Alsace</p>
+          </div>
+          <input id="exam-date-input" type="date" value="${esc(examDate)}" class="glass-inset bg-white/80 dark:bg-slate-900/90 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+        ${countdownHtml}
+      </div>
+
+      <!-- DÉROULEMENT DE L'ÉPREUVE (2h · 40 pts) -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">⏱️ Déroulement de l'épreuve (2h00 · 40 points)</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">Jusqu'à 10 % de 2.11 S1</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="glass-inset rounded-2xl p-4 space-y-2 border-l-4 border-l-indigo-500">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Partie 1 · 00h00 → 00h45</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">20 pts</span>
+            </div>
+            <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">QCM sur boîtier QuizzBox</h4>
+            <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1 list-disc pl-4">
+              <li>Commun aux différents IFSI d'Alsace (45 min).</li>
+              <li><strong>Règle tout ou rien</strong> : 1 point uniquement si toutes les bonnes propositions (et aucune fausse) sont cochées.</li>
+              <li>Questions <strong>contextualisées</strong> par de mini-situations cliniques.</li>
+            </ul>
+          </div>
+
+          <div class="glass-inset rounded-2xl p-4 space-y-2 border-l-4 border-l-emerald-500">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Partie 2 · 00h45 → 02h00</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">20 pts</span>
+            </div>
+            <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Cœur de métier (IFSI Mulhouse)</h4>
+            <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1 list-disc pl-4">
+              <li><strong>Calculs de doses complexes</strong> (SAP/PSE, planification de perfusions).</li>
+              <li>Effets attendus, effets indésirables, <strong>surveillances cliniques & biologiques</strong>.</li>
+              <li>Éducation thérapeutique, regard critique sur une prescription, <strong>Never Events</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <details class="group glass-inset rounded-2xl overflow-hidden">
+          <summary class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none text-sm font-semibold text-sky-700 dark:text-sky-300">
+            <span>🔗 Accès officiels QCM Testmoz (IFSI GHRMSA)</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-4 pb-4 pt-2 space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 border-t border-slate-900/5 dark:border-white/5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Onglet « identifiant étudiant » → NOM en MAJUSCULES + mot de passe ci-dessous (pas de corrigé sur Testmoz, les corrigés expliqués sont dans l'onglet QCM de PharmaS3).</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <a href="https://testmoz.com/2377229" target="_blank" rel="noopener" class="glass-inset rounded-xl p-3 hover:border-indigo-400 transition-all block">
+                <p class="font-bold text-indigo-600 dark:text-indigo-400">Semestre 3 (27 Q)</p>
+                <p class="text-xs">Mdp : <code class="font-bold">211S3</code></p>
+              </a>
+              <a href="https://testmoz.com/2372431" target="_blank" rel="noopener" class="glass-inset rounded-xl p-3 hover:border-indigo-400 transition-all block">
+                <p class="font-bold text-sky-600 dark:text-sky-400">Semestre 1 (22 Q)</p>
+                <p class="text-xs">Mdp : <code class="font-bold">B1CCS1</code></p>
+              </a>
+              <a href="https://testmoz.com/2377297" target="_blank" rel="noopener" class="glass-inset rounded-xl p-3 hover:border-indigo-400 transition-all block">
+                <p class="font-bold text-slate-600 dark:text-slate-300">Semestre 5 (27 Q)</p>
+                <p class="text-xs">Mdp : <code class="font-bold">211S5</code></p>
+              </a>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- CHECKLIST DES ÉCHÉANCES & RÉVISIONS -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">✅ Plan d'enseignement & Check-list révisions</h3>
+          <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${doneCount} / ${EXAM_MILESTONES.length} cochés</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${checklistHtml}</div>
+      </div>
+    `;
+
+    const dateInput = document.getElementById("exam-date-input");
+    if (dateInput) {
+      dateInput.addEventListener("change", (e) => {
+        examDate = e.target.value;
+        saveJSON(STORAGE_EXAM_DATE, examDate);
+        renderExamView();
+      });
+    }
+
+    container.querySelectorAll(".milestone-cb").forEach((cb) => {
+      cb.addEventListener("change", (e) => {
+        examChecklist[e.target.dataset.milestone] = e.target.checked;
+        saveJSON(STORAGE_CHECKLIST, examChecklist);
+        renderExamView();
+      });
+    });
+  }
+
+  // =========================================================================
+  // ONGLET 6 : SUIVI & PROGRESSION (Graphiques SVG, 7 jours, Chapitres, Difficultés)
   // =========================================================================
   function renderStatsView() {
     const container = document.getElementById("stats-container");

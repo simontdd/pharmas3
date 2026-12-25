@@ -1,4 +1,4 @@
-const CACHE_NAME = "pharmas3-v4";
+const CACHE_NAME = "pharmas3-v5";
 const ASSETS = [
   "./",
   "./index.html",
